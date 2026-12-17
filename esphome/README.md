@@ -30,6 +30,10 @@ IN1 and IN2 take **volt-free contacts only**: a contact that just closes, with n
 - **Cable:** use twisted pair and keep it away from motor cables. The 10 kΩ / 1 kΩ / 100 nF parts at the board stop interference from causing false switching. Keep the cable under about 20 m, all inside the panel.
 - **Contact closed = ON:** the board debounces both inputs for 50 ms.
 
+![Input filter and strip board](inputs.png)
+
+The detail sheet ([`inputs.svg`](inputs.svg), made by `make_inputs.py`) shows the schematic for one input and a strip-board layout for all three. Every part sits between two neighbouring strips, so no track cuts are needed.
+
 ## Water flow (pulse input)
 
 Pick the meter in the YAML's `substitutions`:
