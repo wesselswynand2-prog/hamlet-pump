@@ -7,15 +7,17 @@ This version is for pumps that are too far from the house for Wi-Fi. It uses two
 
 ![LoRa demo](demo.png)
 
-**This is the bench demo:** two Heltec boards on the table, with buttons or jumpers standing in for the starter contacts, an LED standing in for the relay, and a jumper making fake water-meter pulses. Once the link and range check out, build the real one. It's the same firmware with the relay module and the dry-contact input board from [`../README.md`](../README.md), and the demo pulse output removed.
+**This is the bench demo:** two ESP32 DevKits, each with an **Ai-Thinker Ra-02** LoRa module (SX1278, 433 MHz), on the table, with buttons or jumpers standing in for the starter contacts, an LED standing in for the relay, and a jumper making fake water-meter pulses. Once the link and range check out, build the real one. It's the same firmware with the relay module and the dry-contact input board from [`../README.md`](../README.md), and the demo pulse output removed.
 
 ## Parts for the demo
 
-- 2 × **Heltec WiFi LoRa 32 V3, 868 MHz version** (ESP32-S3 + SX1262 + OLED), each with its antenna
+- 2 × **ESP32 DevKit V1** (the same board as the Wi-Fi relay board)
+- 2 × **Ai-Thinker Ra-02** (SX1278, 410–525 MHz) on a breakout board, each with a **433 MHz antenna** on the IPEX connector
+- Jumper wires: 8 per board, from the Ra-02 to the DevKit
 - 2 push buttons or jumper wires, 2 LEDs with 330 Ω resistors (or a 2-channel relay module), and a jumper wire
 - A USB-C power bank for the range test
 
-**Screw the antennas on before you power a board.** Transmitting without an antenna can damage the radio.
+**Fit the antennas before you power a board.** Transmitting without an antenna can damage the radio.
 
 ## How it works
 
@@ -24,9 +26,9 @@ This version is for pumps that are too far from the house for Wi-Fi. It uses two
 | Starter AUTO, run signal, relay state, flow, water total, RSSI | node → gateway | at once on a change, plus all of it every 60 s |
 | Run command, reset, heartbeat | gateway → node | at once on a change, plus every 60 s |
 
-- **Radio:** 868.1 MHz, LoRa SF9 / 125 kHz, 14 dBm (25 mW). Packets are **AES-encrypted with a rolling code**, so a recorded packet can't be played back to start the pump.
+- **Radio:** 433.175 MHz, LoRa SF9 / 125 kHz, 10 dBm (10 mW). Packets are **AES-encrypted with a rolling code**, so a recorded packet can't be played back to start the pump.
 - **Pump switch in Home Assistant:** it shows the **node's real relay state**. It only turns ON once the node confirms the relay closed. If a packet is lost, the command goes out again with the next update, and Hamlet Pump also retries after 30 s.
-- **Node failsafe:** if the node hears nothing from the gateway for **10 minutes**, it switches the relay off and shows **NO LINK**. It never runs longer than **6 hours** in one go.
+- **Node failsafe:** if the node hears nothing from the gateway for **10 minutes**, it switches the relay off and its blue LED blinks fast (**NO LINK**). It never runs longer than **6 hours** in one go.
 - **Gateway failsafe:** if the gateway loses Home Assistant for 10 minutes, it tells the node to stop.
 - **Diagnostics in Home Assistant:** *LoRa link*, *Gateway hears node* (dBm), *Node hears gateway* (dBm), *LoRa SNR* and *Last heard*.
 
@@ -53,28 +55,48 @@ This version is for pumps that are too far from the house for Wi-Fi. It uses two
 
 ## Range
 
-The OLED on each board shows the last packet's age, RSSI and SNR, so you can do the range test with the node on a power bank.
+There's no screen, so watch **Gateway hears node** (dBm) and **LoRa SNR** in Home Assistant on your phone while someone carries the node, on a power bank, further away. The node's blue LED blinks fast when it has lost the gateway.
 
 - **Signal strength:** SF9 still decodes down to about **-120 dBm, or an SNR of about -10 dB**.
-- **Distances:** expect roughly 1–2 km with the small antennas near the ground. With an outdoor 868 MHz antenna on a mast at each end, 5 km and more with a clear line of sight.
+- **Distances:** expect roughly 1–2 km with the small antennas near the ground. With an outdoor 433 MHz antenna on a mast at each end, 5 km and more with a clear line of sight. 433 MHz goes through trees and over hills a little better than 868 MHz.
 - **Height matters most:** raise the antennas before you add more transmit power.
 - **Faster updates:** to send updates more often, drop to SF8 (half the airtime, a bit less range). Change `spreading_factor` on **both** boards.
-- **Airtime limit:** the 868 MHz band allows about 1 % airtime per board, which is why full updates go out once a minute.
+- **Airtime and power:** the 433 MHz band is shared and limited to 10 mW, which is why full updates go out once a minute and the power is set to 10 dBm. Check the limits that apply on site before raising it.
 
 ## Changing names, or more pumps
 
 - **Names:** the node's `name` must match the gateway's `pump_node`, and the gateway's `name` must match the node's `gateway`.
 - **More pumps:** one gateway can serve several nodes. Add a provider and a set of entities per node. The demo is set up for one node.
 
-## Demo pins (Heltec V3 header)
+## Wiring the Ra-02 (both boards)
+
+| Ra-02 breakout | ESP32 DevKit |
+|---|---|
+| 3.3V | 3V3 (**never 5 V**) |
+| GND | GND |
+| SCK | GPIO18 |
+| MISO | GPIO19 |
+| MOSI | GPIO23 |
+| NSS | GPIO5 |
+| RST | GPIO14 |
+| DIO0 | GPIO4 |
+
+## Pump node pins (same as the Wi-Fi relay board)
 
 | Pin | Use |
 |---|---|
-| GPIO5 | Relay RUN (demo: LED; the board's white LED lights too) |
-| GPIO4 | Relay RESET, 1 s pulse |
-| GPIO47 | STARTER AUTO, dry contact to GND |
-| GPIO48 | RUN SIGNAL, dry contact to GND |
-| GPIO7 | FLOW pulses in |
-| GPIO6 | Demo pulses out: put a jumper to GPIO7 for a fake 30 L/min meter. Remove it in the real one. |
+| GPIO26 | Relay RUN (demo: an LED, plus the DevKit's blue LED) |
+| GPIO27 | Relay RESET, 1 s pulse |
+| GPIO32 | STARTER AUTO, dry contact to GND |
+| GPIO33 | RUN SIGNAL, dry contact to GND |
+| GPIO25 | FLOW pulses in |
+| GPIO13 | Demo pulses out: put a jumper to GPIO25 for a fake 30 L/min meter. Remove it in the real one. |
+| GPIO2 | Blue LED: solid = relay on, off = relay off, fast blink = NO LINK |
+
+With a relay module, keep `relays_active_low: "true"`. With only LEDs on the bench, set it to `"false"`.
+
+## Heltec WiFi LoRa 32 V3 instead?
+
+The same demo for the Heltec V3 (868 MHz, with a screen) is in [`heltec-v3/`](heltec-v3/). The two versions can't talk to each other, because they use different radios and bands.
 
 The demo sheet comes from `make_demo_sheet.py`.

@@ -1,14 +1,16 @@
 # Hamlet Pump – LoRa PUMP NODE (at the pump, no Wi-Fi)          DEMO / BENCH VERSION
 #
-# Heltec WiFi LoRa 32 V3 (ESP32-S3 + SX1262 + OLED), 868 MHz.
+# ESP32 DevKit V1 + Ai-Thinker Ra-02 LoRa module (SX1278), 433 MHz.
 # Talks only to the gateway (gateway.yaml) over encrypted LoRa; the gateway talks to Home Assistant.
 #
-#   OUT  GPIO5   RELAY RUN     (demo: the white LED on the board lights with it)
-#   OUT  GPIO4   RELAY RESET   (1 s pulse when Home Assistant presses Reset)
-#   IN   GPIO47  STARTER AUTO  dry contact to GND (demo: a jumper or push button to GND)
-#   IN   GPIO48  RUN SIGNAL    dry contact to GND (demo: a jumper or push button to GND)
-#   IN   GPIO7   FLOW pulses   water meter / flow sensor (demo: jumper GPIO6 -> GPIO7 for fake pulses)
-#   OUT  GPIO6   DEMO pulses   5 pulses/s while the relay is on – remove in the real one
+# Same relay / input / flow pins as the Wi-Fi relay board (../hamlet-pump-relay.yaml):
+#   OUT  GPIO26  RELAY RUN     (demo: the blue LED on the DevKit lights with it)
+#   OUT  GPIO27  RELAY RESET   (1 s pulse when Home Assistant presses Reset)
+#   IN   GPIO32  STARTER AUTO  dry contact to GND (demo: a jumper or push button to GND)
+#   IN   GPIO33  RUN SIGNAL    dry contact to GND (demo: a jumper or push button to GND)
+#   IN   GPIO25  FLOW pulses   water meter / flow sensor (demo: jumper GPIO13 -> GPIO25 for fake pulses)
+#   OUT  GPIO13  DEMO pulses   5 pulses/s while the relay is on – remove in the real one
+#   LoRa Ra-02 on GPIO18/19/23 (SPI), GPIO5 (NSS), GPIO14 (RST), GPIO4 (DIO0)
 #
 # Safety on the node itself:
 #   – boots with the relay OFF
@@ -20,9 +22,10 @@ substitutions:
   friendly_name: Borehole 1
   gateway: pump-gateway            # the gateway's name
   failsafe_minutes: "10"           # 10 missed heartbeats (one a minute)
+  relays_active_low: "true"        # blue 5 V relay modules switch on with LOW (demo LED: "false")
   max_run_minutes: "360"
-  lora_frequency: "868100000"      # 868.1 MHz (SA / EU SRD band) – both boards the same
-  lora_power: "14"                 # dBm, 14 = 25 mW (SRD limit). Range test: start here
+  lora_frequency: "433175000"      # 433.175 MHz (433 MHz SRD band) – both boards the same
+  lora_power: "10"                 # dBm, 10 = 10 mW (433 MHz SRD limit)
   # demo flow: 5 pulses/s x 0.1 L = 30 L/min. Real meter: see ../README.md (e.g. "10", 50ms, 2min)
   litres_per_pulse: "0.1"
   flow_filter: 10ms
@@ -38,12 +41,10 @@ esphome:
   on_boot:
     priority: 600
     then:
-      - output.turn_on: vext_off   # (inverted) powers the OLED
       - switch.turn_off: pump_relay
 
 esp32:
-  board: heltec_wifi_lora_32_V3
-  variant: esp32s3
+  board: esp32dev
   framework:
     type: esp-idf
 
@@ -76,31 +77,30 @@ globals:
     type: bool
     initial_value: "false"
 
-# ------------------------------------------------------------------ LoRa radio
+# ------------------------------------------------------------------ LoRa radio: Ai-Thinker Ra-02 (SX1278, 433 MHz)
+#   Ra-02 breakout  ->  ESP32 DevKit
+#   3.3V -> 3V3   GND -> GND   SCK -> GPIO18   MISO -> GPIO19   MOSI -> GPIO23
+#   NSS  -> GPIO5   RST -> GPIO14   DIO0 -> GPIO4        (3.3 V only – never 5 V)
 spi:
-  clk_pin: GPIO9
-  mosi_pin: GPIO10
-  miso_pin: GPIO11
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+  miso_pin: GPIO19
 
-sx126x:
+sx127x:
   id: lora
-  hw_version: sx1262
-  cs_pin: GPIO8
-  rst_pin: GPIO12
-  busy_pin: GPIO13
-  dio1_pin: GPIO14
-  rf_switch: true
-  tcxo_voltage: 1_8V
-  tcxo_delay: 5ms
+  cs_pin: GPIO5
+  rst_pin: GPIO14
+  dio0_pin: GPIO4
+  pa_pin: BOOST                    # the Ra-02's antenna is on PA_BOOST
+  pa_power: ${lora_power}
   frequency: ${lora_frequency}
   modulation: LORA
   bandwidth: 125_0kHz
   spreading_factor: 9              # good range; ~0.3 s per packet
   coding_rate: CR_4_5
   preamble_size: 8
-  sync_value: [0x14, 0x24]         # private network – both boards the same
+  sync_value: [0x12]               # private network – both boards the same
   crc_enable: true
-  pa_power: ${lora_power}
   rx_start: true
   on_packet:
     then:
@@ -109,9 +109,9 @@ sx126x:
           id(rx_snr) = snr;
 
 packet_transport:
-  platform: sx126x
+  platform: sx127x
   update_interval: 60s             # full status every minute, changes are sent straight away
-                                   # (868 MHz: keep each board under ~1 % airtime)
+                                   # (keeps airtime low on the shared 433 MHz band)
   encryption:
     key: !secret lora_key
   rolling_code_enable: true        # a recorded packet can't be played back to start the pump
@@ -131,30 +131,27 @@ packet_transport:
 # ------------------------------------------------------------------ outputs
 output:
   - platform: gpio
-    id: vext_off
-    pin:
-      number: GPIO36
-      inverted: true
-  - platform: gpio
     id: reset_out
-    pin: GPIO4
+    pin:
+      number: GPIO27
+      inverted: ${relays_active_low}
   - platform: gpio
     id: demo_pulse_out
-    pin: GPIO6
+    pin: GPIO13
   - platform: gpio
     id: board_led
-    pin: GPIO35
+    pin: GPIO2
 
 switch:
   - platform: gpio
     id: pump_relay
-    pin: GPIO5
+    pin:
+      number: GPIO26
+      inverted: ${relays_active_low}
     restore_mode: ALWAYS_OFF
     on_turn_on:
-      - output.turn_on: board_led
       - script.execute: max_run
     on_turn_off:
-      - output.turn_off: board_led
       - script.stop: max_run
 
 # ------------------------------------------------------------------ inputs
@@ -185,7 +182,7 @@ binary_sensor:
     id: starter_auto
     name: Starter AUTO
     pin:
-      number: GPIO47
+      number: GPIO32
       mode:
         input: true
         pullup: true
@@ -197,7 +194,7 @@ binary_sensor:
     id: run_signal
     name: Run signal
     pin:
-      number: GPIO48
+      number: GPIO33
       mode:
         input: true
         pullup: true
@@ -231,7 +228,7 @@ sensor:
     unit_of_measurement: L/min
     accuracy_decimals: 1
     pin:
-      number: GPIO7
+      number: GPIO25
       mode:
         input: true
         pullup: true
@@ -268,14 +265,21 @@ sensor:
     update_interval: 120s
     lambda: return id(rx_rssi);
 
-# ------------------------------------------------------------------ demo: fake meter pulses
+# ------------------------------------------------------------------ demo pulses + status LED
 interval:
-  - interval: 100ms                # toggles every 100 ms = 5 pulses/s while the relay is on
+  - interval: 100ms                # demo: toggles every 100 ms = 5 pulses/s while the relay is on
     then:
       - lambda: |-
           static bool level = false;
           if (id(pump_relay).state) { level = !level; } else { level = false; }
           if (level) id(demo_pulse_out).turn_on(); else id(demo_pulse_out).turn_off();
+  - interval: 200ms                # blue LED: solid = relay on · off = relay off · fast blink = NO LINK
+    then:
+      - lambda: |-
+          static bool b = false;
+          if (!id(link_ok)) { b = !b; if (b) id(board_led).turn_on(); else id(board_led).turn_off(); }
+          else if (id(pump_relay).state) id(board_led).turn_on();
+          else id(board_led).turn_off();
 
 # ------------------------------------------------------------------ safety
 script:
@@ -304,32 +308,3 @@ script:
           level: WARN
           format: "Pump ran ${max_run_minutes} min - stopped by the node's own limit"
       - script.execute: apply
-
-# ------------------------------------------------------------------ OLED (range testing on the bench / in the field)
-i2c:
-  sda: GPIO17
-  scl: GPIO18
-  frequency: 400kHz
-
-font:
-  - file: "gfonts://Roboto"
-    id: f_small
-    size: 11
-  - file: "gfonts://Roboto@700"
-    id: f_big
-    size: 14
-
-display:
-  - platform: ssd1306_i2c
-    model: SSD1306 128x64
-    reset_pin: GPIO21
-    address: 0x3C
-    update_interval: 1s
-    lambda: |-
-      it.printf(0, 0, id(f_big), "${friendly_name}");
-      uint32_t ago = (millis() - id(last_rx_ms)) / 1000;
-      if (!id(link_ok)) it.print(0, 17, id(f_small), "LoRa: NO LINK");
-      else it.printf(0, 17, id(f_small), "LoRa %ds  %.0fdBm  %.1fdB", ago, id(rx_rssi), id(rx_snr));
-      it.printf(0, 31, id(f_small), "Relay %s  %s  %s", id(pump_relay).state ? "ON" : "off",
-                id(starter_auto).state ? "AUTO" : "HAND/OFF", id(run_signal).state ? "RUN" : "-");
-      it.printf(0, 45, id(f_small), "%.1f L/min  %.0f L", isnan(id(flow).state) ? 0.0f : id(flow).state, id(water_total_l));

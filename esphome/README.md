@@ -86,7 +86,7 @@ The pins are set in the YAML's `substitutions`. If your relay module switches on
 
 ## No Wi-Fi at the pump?
 
-Use the **LoRa version** in [`lora/`](lora/README.md). A pump node in the panel talks over LoRa (868 MHz, km range) to a gateway at the house, and the gateway talks to Home Assistant. It starts as a bench demo with two Heltec WiFi LoRa 32 V3 boards.
+Use the **LoRa version** in [`lora/`](lora/README.md). A pump node in the panel talks over LoRa (433 MHz, km range) to a gateway at the house, and the gateway talks to Home Assistant. It starts as a bench demo with two ESP32 DevKits, each with an Ai-Thinker Ra-02 (433 MHz).
 
 ## Several pumps on one farm
 

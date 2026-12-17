@@ -4,42 +4,56 @@
 <rect x="0" y="0" width="1500" height="58" fill="#111"/>
 <text x="28" y="37" font-size="24" font-weight="800" text-anchor="start" fill="#fff">HAMLET</text>
 <text x="126" y="37" font-size="18" font-weight="300" text-anchor="start" fill="#fff">elektries</text>
-<text x="810.0" y="37" font-size="20" font-weight="500" text-anchor="middle" fill="#fff">LoRa pump board – DEMO on the bench (no Wi-Fi at the pump)</text>
+<text x="810.0" y="37" font-size="20" font-weight="500" text-anchor="middle" fill="#fff">LoRa pump board – DEMO on the bench · ESP32 DevKit + Ra-02 (no Wi-Fi at the pump)</text>
 <rect x="20" y="76" width="1460" height="330" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>
 <text x="36" y="100" font-size="14" font-weight="700" text-anchor="start" fill="#555">1 · HOW IT TALKS</text>
 <rect x="40" y="112" width="470" height="276" rx="10" fill="#f6f8ff" stroke="#9fa8da" stroke-width="1.6"/>
 <text x="56" y="136" font-size="13" font-weight="800" text-anchor="start" fill="#3949ab">AT THE PUMP – no Wi-Fi</text>
-<rect x="70" y="186" width="190" height="110" rx="8" fill="#1a237e" stroke="#0d1442" stroke-width="1.6"/>
-<rect x="100" y="200" width="92" height="46" rx="3" fill="#0b0f2a" stroke="#555" stroke-width="1"/>
-<text x="146" y="219" font-size="10" font-weight="700" text-anchor="middle" fill="#7fd3ff">BOREHOLE 1</text>
-<text x="146" y="234" font-size="9" font-weight="400" text-anchor="middle" fill="#7fd3ff">LoRa -72dBm</text>
-<rect x="220" y="202" width="24" height="24" rx="3" fill="#cfd8dc" stroke="#37474f"/>
-<text x="232" y="240" font-size="8.5" font-weight="700" text-anchor="middle" fill="#cfd8dc">SX1262</text>
-<rect x="56" y="226" width="16" height="28" rx="3" fill="#9e9e9e" stroke="#555"/>
-<text x="165" y="284" font-size="10.5" font-weight="700" text-anchor="middle" fill="#c5cae9">Heltec WiFi LoRa 32 V3</text>
-<line x1="256" y1="208" x2="284" y2="208" stroke="#bdbdbd" stroke-width="3" stroke-linecap="round"/>
-<rect x="282" y="146" width="10" height="70" rx="5" fill="#424242"/>
-<text x="287" y="140" font-size="10" font-weight="700" text-anchor="middle" fill="#c2185b">868 MHz</text>
+<rect x="60" y="196" width="120" height="110" rx="6" fill="#212121" stroke="#000" stroke-width="1.6"/>
+<rect x="90" y="210" width="60" height="50" rx="3" fill="#bdbdbd" stroke="#616161"/>
+<text x="120" y="240" font-size="11" font-weight="800" text-anchor="middle" fill="#333">ESP32</text>
+<rect x="110" y="292" width="20" height="12" rx="2" fill="#9e9e9e"/>
+<text x="120" y="280" font-size="10" font-weight="700" text-anchor="middle" fill="#eee">PUMP NODE</text>
+<circle cx="164" cy="280" r="4" fill="#42a5f5"/>
+<text x="120" y="322" font-size="10.5" font-weight="700" text-anchor="middle" fill="#555">ESP32 DevKit V1</text>
+<line x1="180" y1="226" x2="210" y2="226" stroke="#e53935" stroke-width="2" stroke-linecap="round"/>
+<line x1="180" y1="238" x2="210" y2="238" stroke="#212121" stroke-width="2" stroke-linecap="round"/>
+<line x1="180" y1="250" x2="210" y2="250" stroke="#fbc02d" stroke-width="2" stroke-linecap="round"/>
+<line x1="180" y1="262" x2="210" y2="262" stroke="#43a047" stroke-width="2" stroke-linecap="round"/>
+<rect x="210" y="214" width="64" height="64" rx="4" fill="#212121" stroke="#000" stroke-width="1.6"/>
+<rect x="218" y="222" width="48" height="48" rx="3" fill="#cfcfa0" stroke="#8d8d5a"/>
+<text x="242" y="250" font-size="10" font-weight="800" text-anchor="middle" fill="#555">Ra-02</text>
+<text x="242" y="292" font-size="10" font-weight="700" text-anchor="middle" fill="#555">SX1278</text>
+<path d="M226 226 C 240 186, 280 190, 292 192" fill="none" stroke="#757575" stroke-width="2"/>
+<rect x="288" y="146" width="10" height="64" rx="5" fill="#424242"/>
+<text x="293" y="140" font-size="10" font-weight="700" text-anchor="middle" fill="#c2185b">433 MHz</text>
 <text x="300" y="170" font-size="12" font-weight="700" text-anchor="start" fill="#3949ab">pump-node.yaml</text>
-<text x="300" y="194" font-size="12" font-weight="400" text-anchor="start" fill="#333">relay RUN (GPIO5) + RESET (GPIO4)</text>
-<text x="300" y="214" font-size="12" font-weight="400" text-anchor="start" fill="#333">STARTER AUTO (GPIO47)</text>
-<text x="300" y="234" font-size="12" font-weight="400" text-anchor="start" fill="#333">RUN SIGNAL (GPIO48)</text>
-<text x="300" y="254" font-size="12" font-weight="400" text-anchor="start" fill="#333">FLOW pulses (GPIO7)</text>
+<text x="300" y="194" font-size="12" font-weight="400" text-anchor="start" fill="#333">relay RUN (GPIO26) + RESET (GPIO27)</text>
+<text x="300" y="214" font-size="12" font-weight="400" text-anchor="start" fill="#333">STARTER AUTO (GPIO32)</text>
+<text x="300" y="234" font-size="12" font-weight="400" text-anchor="start" fill="#333">RUN SIGNAL (GPIO33)</text>
+<text x="300" y="254" font-size="12" font-weight="400" text-anchor="start" fill="#333">FLOW pulses (GPIO25)</text>
 <text x="300" y="274" font-size="12" font-weight="400" text-anchor="start" fill="#333">own failsafe: no gateway 10 min</text>
 <text x="300" y="294" font-size="12" font-weight="400" text-anchor="start" fill="#333">  → relay off; max run 6 h</text>
 <rect x="990" y="112" width="470" height="276" rx="10" fill="#f6fff8" stroke="#a5d6a7" stroke-width="1.6"/>
 <text x="1006" y="136" font-size="13" font-weight="800" text-anchor="start" fill="#2e7d32">AT THE HOUSE – on Wi-Fi</text>
-<rect x="1010" y="186" width="190" height="110" rx="8" fill="#1a237e" stroke="#0d1442" stroke-width="1.6"/>
-<rect x="1040" y="200" width="92" height="46" rx="3" fill="#0b0f2a" stroke="#555" stroke-width="1"/>
-<text x="1086" y="219" font-size="10" font-weight="700" text-anchor="middle" fill="#7fd3ff">GATEWAY</text>
-<text x="1086" y="234" font-size="9" font-weight="400" text-anchor="middle" fill="#7fd3ff">link OK 12s</text>
-<rect x="1160" y="202" width="24" height="24" rx="3" fill="#cfd8dc" stroke="#37474f"/>
-<text x="1172" y="240" font-size="8.5" font-weight="700" text-anchor="middle" fill="#cfd8dc">SX1262</text>
-<rect x="996" y="226" width="16" height="28" rx="3" fill="#9e9e9e" stroke="#555"/>
-<text x="1105" y="284" font-size="10.5" font-weight="700" text-anchor="middle" fill="#c5cae9">Heltec WiFi LoRa 32 V3</text>
-<line x1="1196" y1="208" x2="1224" y2="208" stroke="#bdbdbd" stroke-width="3" stroke-linecap="round"/>
-<rect x="1222" y="146" width="10" height="70" rx="5" fill="#424242"/>
-<text x="1227" y="140" font-size="10" font-weight="700" text-anchor="middle" fill="#c2185b">868 MHz</text>
+<rect x="1000" y="196" width="120" height="110" rx="6" fill="#212121" stroke="#000" stroke-width="1.6"/>
+<rect x="1030" y="210" width="60" height="50" rx="3" fill="#bdbdbd" stroke="#616161"/>
+<text x="1060" y="240" font-size="11" font-weight="800" text-anchor="middle" fill="#333">ESP32</text>
+<rect x="1050" y="292" width="20" height="12" rx="2" fill="#9e9e9e"/>
+<text x="1060" y="280" font-size="10" font-weight="700" text-anchor="middle" fill="#eee">GATEWAY</text>
+<circle cx="1104" cy="280" r="4" fill="#42a5f5"/>
+<text x="1060" y="322" font-size="10.5" font-weight="700" text-anchor="middle" fill="#555">ESP32 DevKit V1</text>
+<line x1="1120" y1="226" x2="1150" y2="226" stroke="#e53935" stroke-width="2" stroke-linecap="round"/>
+<line x1="1120" y1="238" x2="1150" y2="238" stroke="#212121" stroke-width="2" stroke-linecap="round"/>
+<line x1="1120" y1="250" x2="1150" y2="250" stroke="#fbc02d" stroke-width="2" stroke-linecap="round"/>
+<line x1="1120" y1="262" x2="1150" y2="262" stroke="#43a047" stroke-width="2" stroke-linecap="round"/>
+<rect x="1150" y="214" width="64" height="64" rx="4" fill="#212121" stroke="#000" stroke-width="1.6"/>
+<rect x="1158" y="222" width="48" height="48" rx="3" fill="#cfcfa0" stroke="#8d8d5a"/>
+<text x="1182" y="250" font-size="10" font-weight="800" text-anchor="middle" fill="#555">Ra-02</text>
+<text x="1182" y="292" font-size="10" font-weight="700" text-anchor="middle" fill="#555">SX1278</text>
+<path d="M1166 226 C 1180 186, 1220 190, 1232 192" fill="none" stroke="#757575" stroke-width="2"/>
+<rect x="1228" y="146" width="10" height="64" rx="5" fill="#424242"/>
+<text x="1233" y="140" font-size="10" font-weight="700" text-anchor="middle" fill="#c2185b">433 MHz</text>
 <text x="1250" y="170" font-size="12" font-weight="700" text-anchor="start" fill="#2e7d32">gateway.yaml</text>
 <text x="1250" y="194" font-size="12" font-weight="400" text-anchor="start" fill="#333">Pump switch (real relay state)</text>
 <text x="1250" y="214" font-size="12" font-weight="400" text-anchor="start" fill="#333">Starter AUTO · Run signal</text>
@@ -51,10 +65,10 @@
 <text x="750" y="222" font-size="12" font-weight="600" text-anchor="middle" fill="#c2185b">starter AUTO · run signal · relay · flow · water total · RSSI</text>
 <line x1="940" y1="290" x2="560" y2="290" stroke="#c2185b" stroke-width="3" stroke-linecap="round" marker-end="url(#arr)"/>
 <text x="750" y="280" font-size="12" font-weight="600" text-anchor="middle" fill="#c2185b">run command · reset · heartbeat</text>
-<text x="750" y="330" font-size="12.5" font-weight="700" text-anchor="middle" fill="#c2185b">LoRa 868.1 MHz · SF9 / 125 kHz · AES-encrypted · rolling code</text>
+<text x="750" y="330" font-size="12.5" font-weight="700" text-anchor="middle" fill="#c2185b">LoRa 433.175 MHz · SF9 / 125 kHz · 10 mW · AES-encrypted · rolling code</text>
 <text x="750" y="350" font-size="12" font-weight="400" text-anchor="middle" fill="#666">changes go straight away · full status every 60 s · ~1–5 km (antenna height!)</text>
 <text x="1006" y="366" font-size="12" font-weight="600" text-anchor="start" fill="#2e7d32">Wi-Fi → Home Assistant → Hamlet Pump (sees a normal pump switch)</text>
-<text x="56" y="366" font-size="12" font-weight="600" text-anchor="start" fill="#3949ab">real one: relay module + dry-contact inputs, like the Wi-Fi board</text>
+<text x="56" y="366" font-size="12" font-weight="600" text-anchor="start" fill="#3949ab">same relay / input / flow pins as the Wi-Fi board – same panel layout</text>
 <rect x="20" y="422" width="560" height="270" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>
 <text x="36" y="446" font-size="14" font-weight="700" text-anchor="start" fill="#555">2 · HOME ASSISTANT</text>
 <rect x="40" y="458" width="520" height="214" rx="10" fill="#fff" stroke="#ddd" stroke-width="1.6"/>
@@ -69,52 +83,67 @@
 <text x="250" y="584" font-size="12" font-weight="400" text-anchor="start" fill="#1565c0">sensor.pump_gateway_flow</text>
 <text x="56" y="608" font-size="12.5" font-weight="600" text-anchor="start" fill="#222">Water meter total</text>
 <text x="250" y="608" font-size="12" font-weight="400" text-anchor="start" fill="#1565c0">sensor.pump_gateway_water_total</text>
-<text x="56" y="646" font-size="11.5" font-weight="400" text-anchor="start" fill="#555">Also on the gateway: LoRa link, Gateway hears node / Node hears gateway (dBm), Last heard.</text>
+<text x="56" y="646" font-size="11.5" font-weight="400" text-anchor="start" fill="#555">Also on the gateway: LoRa link, Gateway hears node / Node hears gateway (dBm), SNR, Last heard.</text>
 <text x="56" y="662" font-size="11.5" font-weight="400" text-anchor="start" fill="#555">The Pump switch only shows ON once the node confirms its relay closed – a lost packet is retried.</text>
 <rect x="596" y="422" width="884" height="270" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>
-<text x="612" y="446" font-size="14" font-weight="700" text-anchor="start" fill="#555">3 · BENCH WIRING – pump node (the gateway only needs USB power + antenna)</text>
-<rect x="640" y="470" width="230" height="190" rx="8" fill="#1a237e" stroke="#0d1442" stroke-width="1.6"/>
-<text x="755" y="492" font-size="12" font-weight="700" text-anchor="middle" fill="#c5cae9">Heltec V3 – header pins</text>
-<circle cx="870" cy="514" r="5" fill="#ffd54f" stroke="#a37b00"/>
-<text x="860" y="518" font-size="11.5" font-weight="700" text-anchor="end" fill="#fff">GPIO47</text>
-<circle cx="870" cy="535" r="5" fill="#ffd54f" stroke="#a37b00"/>
-<text x="860" y="539" font-size="11.5" font-weight="700" text-anchor="end" fill="#fff">GPIO48</text>
-<circle cx="870" cy="556" r="5" fill="#ffd54f" stroke="#a37b00"/>
-<text x="860" y="560" font-size="11.5" font-weight="700" text-anchor="end" fill="#fff">GPIO6</text>
-<circle cx="870" cy="577" r="5" fill="#ffd54f" stroke="#a37b00"/>
-<text x="860" y="581" font-size="11.5" font-weight="700" text-anchor="end" fill="#fff">GPIO7</text>
-<circle cx="870" cy="598" r="5" fill="#ffd54f" stroke="#a37b00"/>
-<text x="860" y="602" font-size="11.5" font-weight="700" text-anchor="end" fill="#fff">GPIO5</text>
-<circle cx="870" cy="619" r="5" fill="#ffd54f" stroke="#a37b00"/>
-<text x="860" y="623" font-size="11.5" font-weight="700" text-anchor="end" fill="#fff">GPIO4</text>
-<circle cx="870" cy="640" r="5" fill="#ffd54f" stroke="#a37b00"/>
-<text x="860" y="644" font-size="11.5" font-weight="700" text-anchor="end" fill="#fff">GND</text>
-<line x1="876" y1="514" x2="930" y2="514" stroke="#2e9e4f" stroke-width="2.4" stroke-linecap="round"/>
-<rect x="930" y="503" width="34" height="22" rx="4" fill="#eee" stroke="#2e9e4f" stroke-width="1.6"/>
-<circle cx="947" cy="514" r="6" fill="#2e9e4f"/>
-<line x1="964" y1="514" x2="990" y2="514" stroke="#222" stroke-width="2" stroke-linecap="round"/>
-<text x="996" y="518" font-size="11.5" font-weight="700" text-anchor="start" fill="#2e9e4f">push button / jumper → GND</text>
-<line x1="876" y1="535" x2="930" y2="535" stroke="#2e9e4f" stroke-width="2.4" stroke-linecap="round"/>
-<rect x="930" y="524" width="34" height="22" rx="4" fill="#eee" stroke="#2e9e4f" stroke-width="1.6"/>
-<circle cx="947" cy="535" r="6" fill="#2e9e4f"/>
-<line x1="964" y1="535" x2="990" y2="535" stroke="#222" stroke-width="2" stroke-linecap="round"/>
-<text x="996" y="539" font-size="11.5" font-weight="700" text-anchor="start" fill="#2e9e4f">push button / jumper → GND</text>
-<path d="M876 556 C 926 556, 926 577, 876 577" fill="none" stroke="#00897b" stroke-width="3"/>
-<text x="934" y="571" font-size="11.5" font-weight="700" text-anchor="start" fill="#00897b">jumper GPIO6 → GPIO7 = fake water meter (30 L/min while the relay is on)</text>
-<line x1="876" y1="598" x2="930" y2="598" stroke="#1e6fd9" stroke-width="2.4" stroke-linecap="round"/>
-<text x="940" y="602" font-size="11.5" font-weight="600" text-anchor="start" fill="#1e6fd9">LED + 330 Ω to GND, or relay module IN1 (the board's white LED lights too)</text>
-<line x1="876" y1="619" x2="930" y2="619" stroke="#8e44ad" stroke-width="2.4" stroke-linecap="round"/>
-<text x="940" y="623" font-size="11.5" font-weight="600" text-anchor="start" fill="#8e44ad">LED + 330 Ω to GND, or relay module IN2 (1 s pulse on Reset)</text>
-<line x1="876" y1="640" x2="930" y2="640" stroke="#222" stroke-width="2.4" stroke-linecap="round"/>
-<text x="940" y="644" font-size="11.5" font-weight="600" text-anchor="start" fill="#222">common GND for buttons and LEDs</text>
-<text x="640" y="682" font-size="12" font-weight="700" text-anchor="start" fill="#d32f2f">Screw the antennas on BEFORE plugging in USB – transmitting without one can damage the radio.</text>
+<text x="612" y="446" font-size="14" font-weight="700" text-anchor="start" fill="#555">3 · BENCH WIRING</text>
+<text x="616" y="470" font-size="12.5" font-weight="800" text-anchor="start" fill="#c2185b">Ra-02 → DevKit (both boards)</text>
+<text x="660" y="498" font-size="12" font-weight="700" text-anchor="end" fill="#222">3.3V</text>
+<line x1="668" y1="494" x2="760" y2="494" stroke="#e53935" stroke-width="3" stroke-linecap="round"/>
+<text x="768" y="498" font-size="12" font-weight="700" text-anchor="start" fill="#222">3V3</text>
+<text x="660" y="519" font-size="12" font-weight="700" text-anchor="end" fill="#222">GND</text>
+<line x1="668" y1="515" x2="760" y2="515" stroke="#212121" stroke-width="3" stroke-linecap="round"/>
+<text x="768" y="519" font-size="12" font-weight="700" text-anchor="start" fill="#222">GND</text>
+<text x="660" y="540" font-size="12" font-weight="700" text-anchor="end" fill="#222">SCK</text>
+<line x1="668" y1="536" x2="760" y2="536" stroke="#fbc02d" stroke-width="3" stroke-linecap="round"/>
+<text x="768" y="540" font-size="12" font-weight="700" text-anchor="start" fill="#222">GPIO18</text>
+<text x="660" y="561" font-size="12" font-weight="700" text-anchor="end" fill="#222">MISO</text>
+<line x1="668" y1="557" x2="760" y2="557" stroke="#43a047" stroke-width="3" stroke-linecap="round"/>
+<text x="768" y="561" font-size="12" font-weight="700" text-anchor="start" fill="#222">GPIO19</text>
+<text x="660" y="582" font-size="12" font-weight="700" text-anchor="end" fill="#222">MOSI</text>
+<line x1="668" y1="578" x2="760" y2="578" stroke="#1e88e5" stroke-width="3" stroke-linecap="round"/>
+<text x="768" y="582" font-size="12" font-weight="700" text-anchor="start" fill="#222">GPIO23</text>
+<text x="660" y="603" font-size="12" font-weight="700" text-anchor="end" fill="#222">NSS</text>
+<line x1="668" y1="599" x2="760" y2="599" stroke="#8e24aa" stroke-width="3" stroke-linecap="round"/>
+<text x="768" y="603" font-size="12" font-weight="700" text-anchor="start" fill="#222">GPIO5</text>
+<text x="660" y="624" font-size="12" font-weight="700" text-anchor="end" fill="#222">RST</text>
+<line x1="668" y1="620" x2="760" y2="620" stroke="#6d4c41" stroke-width="3" stroke-linecap="round"/>
+<text x="768" y="624" font-size="12" font-weight="700" text-anchor="start" fill="#222">GPIO14</text>
+<text x="660" y="645" font-size="12" font-weight="700" text-anchor="end" fill="#222">DIO0</text>
+<line x1="668" y1="641" x2="760" y2="641" stroke="#00897b" stroke-width="3" stroke-linecap="round"/>
+<text x="768" y="645" font-size="12" font-weight="700" text-anchor="start" fill="#222">GPIO4</text>
+<text x="616" y="678" font-size="11" font-weight="700" text-anchor="start" fill="#d32f2f">3.3 V only – the Ra-02 is not 5 V tolerant</text>
+<text x="880" y="470" font-size="12.5" font-weight="800" text-anchor="start" fill="#3949ab">Pump node only – demo stand-ins</text>
+<text x="932" y="498" font-size="12" font-weight="700" text-anchor="end" fill="#2e9e4f">GPIO32</text>
+<line x1="938" y1="494" x2="968" y2="494" stroke="#2e9e4f" stroke-width="3" stroke-linecap="round"/>
+<text x="974" y="498" font-size="12" font-weight="600" text-anchor="start" fill="#2e9e4f">push button / jumper → GND</text>
+<text x="1210" y="498" font-size="12" font-weight="700" text-anchor="start" fill="#333">= STARTER AUTO</text>
+<text x="932" y="524" font-size="12" font-weight="700" text-anchor="end" fill="#2e9e4f">GPIO33</text>
+<line x1="938" y1="520" x2="968" y2="520" stroke="#2e9e4f" stroke-width="3" stroke-linecap="round"/>
+<text x="974" y="524" font-size="12" font-weight="600" text-anchor="start" fill="#2e9e4f">push button / jumper → GND</text>
+<text x="1210" y="524" font-size="12" font-weight="700" text-anchor="start" fill="#333">= RUN SIGNAL</text>
+<text x="932" y="550" font-size="12" font-weight="700" text-anchor="end" fill="#00897b">GPIO13</text>
+<line x1="938" y1="546" x2="968" y2="546" stroke="#00897b" stroke-width="3" stroke-linecap="round"/>
+<text x="974" y="550" font-size="12" font-weight="600" text-anchor="start" fill="#00897b">jumper → GPIO25</text>
+<text x="1210" y="550" font-size="12" font-weight="700" text-anchor="start" fill="#333">= fake water meter, 30 L/min</text>
+<text x="932" y="576" font-size="12" font-weight="700" text-anchor="end" fill="#1e6fd9">GPIO26</text>
+<line x1="938" y1="572" x2="968" y2="572" stroke="#1e6fd9" stroke-width="3" stroke-linecap="round"/>
+<text x="974" y="576" font-size="12" font-weight="600" text-anchor="start" fill="#1e6fd9">LED + 330 Ω → GND, or relay IN1</text>
+<text x="1210" y="576" font-size="12" font-weight="700" text-anchor="start" fill="#333">= RELAY RUN</text>
+<text x="932" y="602" font-size="12" font-weight="700" text-anchor="end" fill="#8e44ad">GPIO27</text>
+<line x1="938" y1="598" x2="968" y2="598" stroke="#8e44ad" stroke-width="3" stroke-linecap="round"/>
+<text x="974" y="602" font-size="12" font-weight="600" text-anchor="start" fill="#8e44ad">LED + 330 Ω → GND, or relay IN2</text>
+<text x="1210" y="602" font-size="12" font-weight="700" text-anchor="start" fill="#333">= RESET pulse</text>
+<text x="880" y="640" font-size="11.5" font-weight="600" text-anchor="start" fill="#1565c0">Node's blue LED: solid = relay on · off = off · fast blink = NO LINK</text>
+<text x="880" y="660" font-size="11.5" font-weight="600" text-anchor="start" fill="#1565c0">Gateway's blue LED: blinks until Wi-Fi + Home Assistant are connected</text>
+<text x="880" y="680" font-size="11.5" font-weight="700" text-anchor="start" fill="#d32f2f">Fit the 433 MHz antennas BEFORE powering – transmitting without one can damage the radio.</text>
 <rect x="20" y="708" width="1460" height="272" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>
 <text x="36" y="732" font-size="14" font-weight="700" text-anchor="start" fill="#555">4 · DEMO TEST</text>
 <text x="40" y="762" font-size="13" font-weight="400" text-anchor="start" fill="#222">1. Flash both boards (ESPHome → Install → Plug into this computer). The gateway joins Wi-Fi; Home Assistant finds “Pump gateway”.</text>
-<text x="40" y="792" font-size="13" font-weight="400" text-anchor="start" fill="#222">2. Within a minute both screens show the other side: “LoRa 12s  -45dBm”. Home Assistant: LoRa link = Connected.</text>
-<text x="40" y="822" font-size="13" font-weight="400" text-anchor="start" fill="#222">3. Close STARTER AUTO (jumper to GND) → screens &amp; HA show AUTO.  Hamlet Pump → Run 10 min → node's LED lights, HA Pump switch turns ON.</text>
+<text x="40" y="792" font-size="13" font-weight="400" text-anchor="start" fill="#222">2. Within a minute the node's LED stops blinking and Home Assistant shows LoRa link = Connected, Gateway hears node ≈ -40 dBm.</text>
+<text x="40" y="822" font-size="13" font-weight="400" text-anchor="start" fill="#222">3. Close STARTER AUTO (jumper to GND) → HA shows AUTO.  Hamlet Pump → Run 10 min → node's blue LED on, HA Pump switch turns ON.</text>
 <text x="40" y="852" font-size="13" font-weight="400" text-anchor="start" fill="#222">4. Close RUN SIGNAL → HA shows Running. Flow ~30 L/min, Water total counts up. Open it again → after 20 s Hamlet Pump: “Pump didn't start”.</text>
-<text x="40" y="882" font-size="13" font-weight="400" text-anchor="start" fill="#222">5. Unplug the gateway → node keeps running, after 10 min its relay drops and the screen shows NO LINK. Plug back in → it follows HA again.</text>
-<text x="40" y="912" font-size="13" font-weight="400" text-anchor="start" fill="#222">6. Range test: node on a power bank, walk / drive it out. Watch dBm and SNR on both screens – link is fine down to about -120 dBm / SNR -10 dB.</text>
-<text x="40" y="942" font-size="13" font-weight="400" text-anchor="start" fill="#666">   Higher antenna = more range. For the real one: outdoor 868 MHz antenna on a mast at each end, gateway inside the house on Wi-Fi.</text>
+<text x="40" y="882" font-size="13" font-weight="400" text-anchor="start" fill="#222">5. Unplug the gateway → node keeps running, after 10 min its relay drops and the LED blinks fast (NO LINK). Plug back in → it follows HA again.</text>
+<text x="40" y="912" font-size="13" font-weight="400" text-anchor="start" fill="#222">6. Range test: node on a power bank, walk / drive it out; watch “Gateway hears node” and “LoRa SNR” in HA on your phone. Fine down to about -120 dBm / SNR -10 dB.</text>
+<text x="40" y="942" font-size="13" font-weight="400" text-anchor="start" fill="#666">   Higher antenna = more range. For the real one: outdoor 433 MHz antenna on a mast at each end, gateway inside the house on Wi-Fi.</text>
 </svg>

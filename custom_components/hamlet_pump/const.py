@@ -1,6 +1,6 @@
 """Constants for Hamlet Pump."""
 DOMAIN = "hamlet_pump"
-VERSION = "1.2.3"
+VERSION = "1.2.4"
 
 PANEL_URL_PATH = "hamlet-pump"
 PANEL_COMPONENT = "hamlet-pump-panel"

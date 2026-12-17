@@ -1,6 +1,6 @@
 # Hamlet Pump – LoRa GATEWAY (at the house, on Wi-Fi)            DEMO / BENCH VERSION
 #
-# Heltec WiFi LoRa 32 V3 (ESP32-S3 + SX1262 + OLED), 868 MHz.
+# ESP32 DevKit V1 + Ai-Thinker Ra-02 LoRa module (SX1278), 433 MHz.
 # Talks to the pump node (pump-node.yaml) over encrypted LoRa and to Home Assistant over Wi-Fi.
 #
 # In Home Assistant → Hamlet Pump → Configure, map:
@@ -18,8 +18,8 @@ substitutions:
   pump_node: borehole-1-lora       # the pump node's name
   failsafe_minutes: "10"           # no Home Assistant for this long -> tell the pump to stop
   link_timeout_s: "300"            # no packet from the node for this long -> "LoRa link" off (5 missed updates)
-  lora_frequency: "868100000"
-  lora_power: "14"
+  lora_frequency: "433175000"
+  lora_power: "10"
 
 esphome:
   name: ${name}
@@ -31,11 +31,9 @@ esphome:
   on_boot:
     priority: 600
     then:
-      - output.turn_on: vext_off
 
 esp32:
-  board: heltec_wifi_lora_32_V3
-  variant: esp32s3
+  board: esp32dev
   framework:
     type: esp-idf
 
@@ -64,6 +62,9 @@ wifi:
 
 captive_portal:
 
+status_led:                        # blue LED on the DevKit: blinks while Wi-Fi / Home Assistant is not connected
+  pin: GPIO2
+
 globals:
   - id: want_run                   # what Home Assistant asked for
     type: bool
@@ -84,31 +85,30 @@ globals:
     type: float
     initial_value: "NAN"
 
-# ------------------------------------------------------------------ LoRa radio (same settings as the node)
+# ------------------------------------------------------------------ LoRa radio: Ai-Thinker Ra-02 (SX1278, 433 MHz)
+#   Ra-02 breakout  ->  ESP32 DevKit
+#   3.3V -> 3V3   GND -> GND   SCK -> GPIO18   MISO -> GPIO19   MOSI -> GPIO23
+#   NSS  -> GPIO5   RST -> GPIO14   DIO0 -> GPIO4        (3.3 V only – never 5 V)
 spi:
-  clk_pin: GPIO9
-  mosi_pin: GPIO10
-  miso_pin: GPIO11
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+  miso_pin: GPIO19
 
-sx126x:
+sx127x:
   id: lora
-  hw_version: sx1262
-  cs_pin: GPIO8
-  rst_pin: GPIO12
-  busy_pin: GPIO13
-  dio1_pin: GPIO14
-  rf_switch: true
-  tcxo_voltage: 1_8V
-  tcxo_delay: 5ms
+  cs_pin: GPIO5
+  rst_pin: GPIO14
+  dio0_pin: GPIO4
+  pa_pin: BOOST                    # the Ra-02's antenna is on PA_BOOST
+  pa_power: ${lora_power}
   frequency: ${lora_frequency}
   modulation: LORA
   bandwidth: 125_0kHz
-  spreading_factor: 9
+  spreading_factor: 9              # good range; ~0.3 s per packet
   coding_rate: CR_4_5
   preamble_size: 8
-  sync_value: [0x14, 0x24]
+  sync_value: [0x12]               # private network – both boards the same
   crc_enable: true
-  pa_power: ${lora_power}
   rx_start: true
   on_packet:
     then:
@@ -117,7 +117,7 @@ sx126x:
           id(rx_snr) = snr;
 
 packet_transport:
-  platform: sx126x
+  platform: sx127x
   update_interval: 60s             # command + heartbeat every minute; a new command goes out straight away
   encryption:
     key: !secret lora_key
@@ -290,40 +290,3 @@ script:
               api.connected:
           then:
             - lambda: id(want_run) = false;
-      
-# ------------------------------------------------------------------ OLED
-i2c:
-  sda: GPIO17
-  scl: GPIO18
-  frequency: 400kHz
-
-output:
-  - platform: gpio
-    id: vext_off
-    pin:
-      number: GPIO36
-      inverted: true
-
-font:
-  - file: "gfonts://Roboto"
-    id: f_small
-    size: 11
-  - file: "gfonts://Roboto@700"
-    id: f_big
-    size: 14
-
-display:
-  - platform: ssd1306_i2c
-    model: SSD1306 128x64
-    reset_pin: GPIO21
-    address: 0x3C
-    update_interval: 1s
-    lambda: |-
-      it.print(0, 0, id(f_big), "Pump gateway");
-      if (id(last_rx_ms) == 0) it.print(0, 17, id(f_small), "waiting for node...");
-      else it.printf(0, 17, id(f_small), "%s %ds  %.0fdBm  %.1fdB", id(link).state ? "LoRa" : "LOST",
-                     (millis() - id(last_rx_ms)) / 1000, id(rx_rssi), id(rx_snr));
-      it.printf(0, 31, id(f_small), "Ask %s  Relay %s  %s", id(want_run) ? "RUN" : "stop",
-                id(node_relay).state ? "ON" : "off", id(run_signal).state ? "RUN" : "-");
-      it.printf(0, 45, id(f_small), "%s  %.1f L/min", id(starter_auto).state ? "AUTO" : "HAND/OFF",
-                isnan(id(flow).state) ? 0.0f : id(flow).state);

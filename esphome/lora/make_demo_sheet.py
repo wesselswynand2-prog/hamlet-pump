@@ -31,20 +31,26 @@ def panel(x, y, w, h, title):
     text(x + 16, y + 24, title, 14, 700, color="#555")
 
 
-def heltec(x, y, label, sub):
-    """A Heltec WiFi LoRa 32 V3, drawn simply."""
-    box(x, y, 190, 110, "#1a237e", "#0d1442", 8)
-    box(x + 30, y + 14, 92, 46, "#0b0f2a", "#555", 3, 1)          # OLED
-    text(x + 76, y + 33, label, 10, 700, "middle", "#7fd3ff")
-    text(x + 76, y + 48, sub, 9, 400, "middle", "#7fd3ff")
-    a(f'<rect x="{x + 150}" y="{y + 16}" width="24" height="24" rx="3" fill="#cfd8dc" stroke="#37474f"/>')  # SX1262 can
-    text(x + 162, y + 54, "SX1262", 8.5, 700, "middle", "#cfd8dc")
-    a(f'<rect x="{x - 14}" y="{y + 40}" width="16" height="28" rx="3" fill="#9e9e9e" stroke="#555"/>')      # USB-C
-    text(x + 95, y + 98, "Heltec WiFi LoRa 32 V3", 10.5, 700, "middle", "#c5cae9")
-    # antenna
-    line(x + 186, y + 22, x + 214, y + 22, "#bdbdbd", 3)
-    a(f'<rect x="{x + 212}" y="{y - 40}" width="10" height="70" rx="5" fill="#424242"/>')
-    text(x + 217, y - 46, "868 MHz", 10, 700, "middle", LORA)
+def board(x, y, label, sub):
+    """ESP32 DevKit + Ai-Thinker Ra-02 on its breakout, drawn simply."""
+    box(x, y, 120, 110, "#212121", "#000", 6)                       # DevKit
+    a(f'<rect x="{x + 30}" y="{y + 14}" width="60" height="50" rx="3" fill="#bdbdbd" stroke="#616161"/>')
+    text(x + 60, y + 44, "ESP32", 11, 800, "middle", "#333")
+    a(f'<rect x="{x + 50}" y="{y + 96}" width="20" height="12" rx="2" fill="#9e9e9e"/>')    # USB
+    text(x + 60, y + 84, label, 10, 700, "middle", "#eee")
+    a(f'<circle cx="{x + 104}" cy="{y + 84}" r="4" fill="#42a5f5"/>')                     # blue LED
+    text(x + 60, y + 126, "ESP32 DevKit V1", 10.5, 700, "middle", "#555")
+    # wires
+    for k in range(4):
+        line(x + 120, y + 30 + k * 12, x + 150, y + 30 + k * 12, ["#e53935", "#212121", "#fbc02d", "#43a047"][k], 2)
+    box(x + 150, y + 18, 64, 64, "#212121", "#000", 4)              # Ra-02 breakout
+    a(f'<rect x="{x + 158}" y="{y + 26}" width="48" height="48" rx="3" fill="#cfcfa0" stroke="#8d8d5a"/>')
+    text(x + 182, y + 54, "Ra-02", 10, 800, "middle", "#555")
+    text(x + 182, y + 96, sub, 10, 700, "middle", "#555")
+    # antenna on the IPEX pigtail
+    a(f'<path d="M{x + 166} {y + 30} C {x + 180} {y - 10}, {x + 220} {y - 6}, {x + 232} {y - 4}" fill="none" stroke="#757575" stroke-width="2"/>')
+    a(f'<rect x="{x + 228}" y="{y - 50}" width="10" height="64" rx="5" fill="#424242"/>')
+    text(x + 233, y - 56, "433 MHz", 10, 700, "middle", LORA)
 
 
 a(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Roboto, Arial, sans-serif">')
@@ -54,22 +60,22 @@ a(f'<rect width="{W}" height="{H}" fill="#fafafa"/>')
 a(f'<rect x="0" y="0" width="{W}" height="58" fill="#111"/>')
 text(28, 37, "HAMLET", 24, 800, color="#fff")
 text(126, 37, "elektries", 18, 300, color="#fff")
-text(W / 2 + 60, 37, "LoRa pump board – DEMO on the bench (no Wi-Fi at the pump)", 20, 500, "middle", "#fff")
+text(W / 2 + 60, 37, "LoRa pump board – DEMO on the bench · ESP32 DevKit + Ra-02 (no Wi-Fi at the pump)", 20, 500, "middle", "#fff")
 
 # ======================================================== 1: how it talks
 panel(20, 76, 1460, 330, "1 · HOW IT TALKS")
 # pump side
 box(40, 112, 470, 276, "#f6f8ff", "#9fa8da")
 text(56, 136, "AT THE PUMP – no Wi-Fi", 13, 800, color="#3949ab")
-heltec(70, 186, "BOREHOLE 1", "LoRa -72dBm", )
+board(60, 196, "PUMP NODE", "SX1278")
 text(300, 170, "pump-node.yaml", 12, 700, color="#3949ab")
-for i, s in enumerate(["relay RUN (GPIO5) + RESET (GPIO4)", "STARTER AUTO (GPIO47)", "RUN SIGNAL (GPIO48)",
-                       "FLOW pulses (GPIO7)", "own failsafe: no gateway 10 min", "  → relay off; max run 6 h"]):
+for i, s in enumerate(["relay RUN (GPIO26) + RESET (GPIO27)", "STARTER AUTO (GPIO32)", "RUN SIGNAL (GPIO33)",
+                       "FLOW pulses (GPIO25)", "own failsafe: no gateway 10 min", "  → relay off; max run 6 h"]):
     text(300, 194 + i * 20, s, 12, 400, color="#333")
 # gateway side
 box(990, 112, 470, 276, "#f6fff8", "#a5d6a7")
 text(1006, 136, "AT THE HOUSE – on Wi-Fi", 13, 800, color="#2e7d32")
-heltec(1010, 186, "GATEWAY", "link OK 12s")
+board(1000, 196, "GATEWAY", "SX1278")
 text(1250, 170, "gateway.yaml", 12, 700, color="#2e7d32")
 for i, s in enumerate(["Pump switch (real relay state)", "Starter AUTO · Run signal", "Flow · Water total",
                        "LoRa link · RSSI · Last heard", "Reset pulse button", "no HA 10 min → tells pump stop"]):
@@ -82,11 +88,11 @@ for k, (y, txt, d) in enumerate([(232, "starter AUTO · run signal · relay · f
     else:
         line(940, y, 560, y, LORA, 3, "", True)
     text(750, y - 10, txt, 12, 600, "middle", LORA)
-text(750, 330, "LoRa 868.1 MHz · SF9 / 125 kHz · AES-encrypted · rolling code", 12.5, 700, "middle", LORA)
+text(750, 330, "LoRa 433.175 MHz · SF9 / 125 kHz · 10 mW · AES-encrypted · rolling code", 12.5, 700, "middle", LORA)
 text(750, 350, "changes go straight away · full status every 60 s · ~1–5 km (antenna height!)", 12, 400, "middle", "#666")
 # HA
 text(1006, 366, "Wi-Fi → Home Assistant → Hamlet Pump (sees a normal pump switch)", 12, 600, color="#2e7d32")
-text(56, 366, "real one: relay module + dry-contact inputs, like the Wi-Fi board", 12, 600, color="#3949ab")
+text(56, 366, "same relay / input / flow pins as the Wi-Fi board – same panel layout", 12, 600, color="#3949ab")
 
 # ======================================================== 2: HA side
 panel(20, 422, 560, 270, "2 · HOME ASSISTANT")
@@ -98,52 +104,47 @@ rows = [("Pump switch", "switch.pump_gateway_pump"), ("Pump running signal", "bi
 for i, (k, v) in enumerate(rows):
     text(56, 512 + i * 24, k, 12.5, 600)
     text(250, 512 + i * 24, v, 12, 400, color="#1565c0")
-text(56, 646, "Also on the gateway: LoRa link, Gateway hears node / Node hears gateway (dBm), Last heard.", 11.5, 400, color="#555")
+text(56, 646, "Also on the gateway: LoRa link, Gateway hears node / Node hears gateway (dBm), SNR, Last heard.", 11.5, 400, color="#555")
 text(56, 662, "The Pump switch only shows ON once the node confirms its relay closed – a lost packet is retried.", 11.5, 400, color="#555")
 
 # ======================================================== 3: bench wiring (node)
-panel(596, 422, 884, 270, "3 · BENCH WIRING – pump node (the gateway only needs USB power + antenna)")
-hx, hy = 640, 470
-box(hx, hy, 230, 190, "#1a237e", "#0d1442", 8)
-text(hx + 115, hy + 22, "Heltec V3 – header pins", 12, 700, "middle", "#c5cae9")
-pins = [("GPIO47", "STARTER AUTO", GRN), ("GPIO48", "RUN SIGNAL", GRN), ("GPIO6", "demo pulses out", TEAL), ("GPIO7", "FLOW in", TEAL),
-        ("GPIO5", "RELAY RUN", BLU), ("GPIO4", "RELAY RESET", PUR), ("GND", "", BLK)]
-for i, (p, f, c) in enumerate(pins):
-    y = hy + 44 + i * 21
-    a(f'<circle cx="{hx + 230}" cy="{y}" r="5" fill="#ffd54f" stroke="#a37b00"/>')
-    text(hx + 220, y + 4, p, 11.5, 700, "end", "#fff")
-X1 = hx + 236
-# buttons to GND
-def button(x, y, label, c):
-    line(X1, y, x, y, c, 2.4)
-    a(f'<rect x="{x}" y="{y - 11}" width="34" height="22" rx="4" fill="#eee" stroke="{c}" stroke-width="1.6"/>')
-    a(f'<circle cx="{x + 17}" cy="{y}" r="6" fill="{c}"/>')
-    line(x + 34, y, x + 60, y, BLK, 2)
-    text(x + 66, y + 4, f"{label} → GND", 11.5, 700, "start", c)
-button(930, hy + 44, "push button / jumper", GRN)
-button(930, hy + 65, "push button / jumper", GRN)
-# jumper 6 -> 7
-a(f'<path d="M{X1} {hy + 86} C {X1 + 50} {hy + 86}, {X1 + 50} {hy + 107}, {X1} {hy + 107}" fill="none" stroke="{TEAL}" stroke-width="3"/>')
-text(X1 + 58, hy + 101, "jumper GPIO6 → GPIO7 = fake water meter (30 L/min while the relay is on)", 11.5, 700, "start", TEAL)
-# relay outputs
-line(X1, hy + 128, 930, hy + 128, BLU, 2.4)
-text(940, hy + 132, "LED + 330 Ω to GND, or relay module IN1 (the board's white LED lights too)", 11.5, 600, "start", BLU)
-line(X1, hy + 149, 930, hy + 149, PUR, 2.4)
-text(940, hy + 153, "LED + 330 Ω to GND, or relay module IN2 (1 s pulse on Reset)", 11.5, 600, "start", PUR)
-line(X1, hy + 170, 930, hy + 170, BLK, 2.4)
-text(940, hy + 174, "common GND for buttons and LEDs", 11.5, 600, "start", BLK)
-text(640, hy + 212, "Screw the antennas on BEFORE plugging in USB – transmitting without one can damage the radio.", 12, 700, color=RED)
+panel(596, 422, 884, 270, "3 · BENCH WIRING")
+# Ra-02 -> DevKit (both boards)
+text(616, 470, "Ra-02 → DevKit (both boards)", 12.5, 800, color=LORA)
+ra = [("3.3V", "3V3", "#e53935"), ("GND", "GND", "#212121"), ("SCK", "GPIO18", "#fbc02d"), ("MISO", "GPIO19", "#43a047"),
+      ("MOSI", "GPIO23", "#1e88e5"), ("NSS", "GPIO5", "#8e24aa"), ("RST", "GPIO14", "#6d4c41"), ("DIO0", "GPIO4", "#00897b")]
+for k, (m, e, c) in enumerate(ra):
+    y = 494 + k * 21
+    text(660, y + 4, m, 12, 700, "end")
+    line(668, y, 760, y, c, 3)
+    text(768, y + 4, e, 12, 700)
+text(616, 678, "3.3 V only – the Ra-02 is not 5 V tolerant", 11, 700, color=RED)
+# pump node demo extras
+X0 = 880
+text(X0, 470, "Pump node only – demo stand-ins", 12.5, 800, color="#3949ab")
+extras = [("GPIO32", "push button / jumper → GND", "= STARTER AUTO", GRN), ("GPIO33", "push button / jumper → GND", "= RUN SIGNAL", GRN),
+          ("GPIO13", "jumper → GPIO25", "= fake water meter, 30 L/min", TEAL), ("GPIO26", "LED + 330 Ω → GND, or relay IN1", "= RELAY RUN", BLU),
+          ("GPIO27", "LED + 330 Ω → GND, or relay IN2", "= RESET pulse", PUR)]
+for k, (pinn, what, means, c) in enumerate(extras):
+    y = 494 + k * 26
+    text(X0 + 52, y + 4, pinn, 12, 700, "end", c)
+    line(X0 + 58, y, X0 + 88, y, c, 3)
+    text(X0 + 94, y + 4, what, 12, 600, color=c)
+    text(X0 + 330, y + 4, means, 12, 700, color="#333")
+text(X0, 640, "Node's blue LED: solid = relay on · off = off · fast blink = NO LINK", 11.5, 600, color="#1565c0")
+text(X0, 660, "Gateway's blue LED: blinks until Wi-Fi + Home Assistant are connected", 11.5, 600, color="#1565c0")
+text(X0, 680, "Fit the 433 MHz antennas BEFORE powering – transmitting without one can damage the radio.", 11.5, 700, color=RED)
 
 # ======================================================== 4: test steps
 panel(20, 708, 1460, 272, "4 · DEMO TEST")
 steps = [
     "1. Flash both boards (ESPHome → Install → Plug into this computer). The gateway joins Wi-Fi; Home Assistant finds “Pump gateway”.",
-    "2. Within a minute both screens show the other side: “LoRa 12s  -45dBm”. Home Assistant: LoRa link = Connected.",
-    "3. Close STARTER AUTO (jumper to GND) → screens & HA show AUTO.  Hamlet Pump → Run 10 min → node's LED lights, HA Pump switch turns ON.",
+    "2. Within a minute the node's LED stops blinking and Home Assistant shows LoRa link = Connected, Gateway hears node ≈ -40 dBm.",
+    "3. Close STARTER AUTO (jumper to GND) → HA shows AUTO.  Hamlet Pump → Run 10 min → node's blue LED on, HA Pump switch turns ON.",
     "4. Close RUN SIGNAL → HA shows Running. Flow ~30 L/min, Water total counts up. Open it again → after 20 s Hamlet Pump: “Pump didn't start”.",
-    "5. Unplug the gateway → node keeps running, after 10 min its relay drops and the screen shows NO LINK. Plug back in → it follows HA again.",
-    "6. Range test: node on a power bank, walk / drive it out. Watch dBm and SNR on both screens – link is fine down to about -120 dBm / SNR -10 dB.",
-    "   Higher antenna = more range. For the real one: outdoor 868 MHz antenna on a mast at each end, gateway inside the house on Wi-Fi.",
+    "5. Unplug the gateway → node keeps running, after 10 min its relay drops and the LED blinks fast (NO LINK). Plug back in → it follows HA again.",
+    "6. Range test: node on a power bank, walk / drive it out; watch “Gateway hears node” and “LoRa SNR” in HA on your phone. Fine down to about -120 dBm / SNR -10 dB.",
+    "   Higher antenna = more range. For the real one: outdoor 433 MHz antenna on a mast at each end, gateway inside the house on Wi-Fi.",
 ]
 for i, s in enumerate(steps):
     text(40, 762 + i * 30, s, 13, 400 if not s.startswith("   ") else 400, color="#222" if not s.startswith("   ") else "#666")
