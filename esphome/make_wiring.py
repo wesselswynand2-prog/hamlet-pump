@@ -82,7 +82,7 @@ a(f'<rect width="{W}" height="{H}" fill="#fafafa"/>')
 a(f'<rect x="0" y="0" width="{W}" height="58" fill="#111"/>')
 text(28, 37, "HAMLET", 24, 800, color="#fff")
 text(126, 37, "elektries", 18, 300, color="#fff")
-text(W / 2 + 60, 37, "Pump relay board – ESP32 + 2 relays + 2 isolated inputs + flow", 20, 500, "middle", "#fff")
+text(W / 2 + 60, 37, "Pump relay board – ESP32 + 2 relays + 2 dry-contact inputs + flow", 20, 500, "middle", "#fff")
 text(W - 28, 37, "firmware: esphome/hamlet-pump-relay.yaml", 12, 400, "end", "#bbb")
 
 # ---------------------------------------------------------------- the board
@@ -132,19 +132,18 @@ text(510, 294, "RUN", 10.5, 700, "middle", BLU); text(510, 326, "RESET", 10.5, 7
 for lab, y in [("K1 COM", 230), ("K1 NO", 256), ("K2 COM", 300), ("K2 NO", 326)]:
     term(745, y, lab, side="left")
 
-# Opto module
-box(575, 390, 170, 200, "2-ch opto input", "PC817 · 230 V AC or 24 V DC", fill="#effaf2")
-for lab, y in [("VCC", 470), ("GND", 498), ("OUT1", 526), ("OUT2", 554)]:
+# Dry-contact inputs (volt-free contacts straight to the ESP32, with a small RC filter)
+box(575, 390, 170, 200, "Dry-contact inputs", "10 kΩ pull-up · 1 kΩ series\n100 nF to GND (per input)", fill="#effaf2")
+for lab, y in [("3V3", 470), ("GND", 498), ("GPIO32", 526), ("GPIO33", 554)]:
     pin(575, y, lab, "l")
 wire([(484, 390), (510, 390), (510, 470), (571, 470)], ORG)
 text(498, 384, "3V3", 10.5, 700, "middle", ORG)
 wire([(540, 252), (540, 498), (571, 498)], BLK); dot(540, 252, BLK)
 wire([(484, 430), (520, 430), (520, 526), (571, 526)], GRN)
 wire([(484, 462), (500, 462), (500, 554), (571, 554)], GRN)
-text(470, 444, "", 10); text(526, 545, "", 10)
-for lab, y in [("IN1 +", 470), ("IN1 −", 498), ("IN2 +", 526), ("IN2 −", 554)]:
+for lab, y in [("IN1", 476), ("IN2", 516), ("GND", 556)]:
     term(745, y, lab, side="left")
-text(660, 610, "OUT pulls GPIO to GND when IN is live", 10.5, 400, "middle", "#777", True)
+text(660, 610, "contact closed = input ON", 10.5, 400, "middle", "#777", True)
 
 # legend
 lx, ly = 40, 560
@@ -152,7 +151,7 @@ for c, lab, x, y in [(RED, "+5 V", 40, ly), (BLK, "GND", 152, ly), (ORG, "3.3 V"
                      (BLU, "relay 1 – RUN", 40, ly + 22), (PUR, "relay 2 – RESET", 200, ly + 22), (GRN, "inputs", 376, ly + 22)]:
     wire([(x, y), (x + 26, y)], c, 3)
     text(x + 34, y + 4, lab, 12)
-text(40, 618, "Keep 230 V wiring on the right-hand terminals only – nothing above 5 V reaches the ESP32.", 11.5, 500, color="#a33")
+text(40, 618, "IN1 / IN2 take volt-free (dry) contacts only – never connect panel voltage to them.", 11.5, 500, color="#a33")
 
 # ---------------------------------------------------------------- panel A: DOL starter
 a('<rect x="785" y="76" width="695" height="390" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>')
@@ -186,30 +185,16 @@ text(1270, y1 - 18, "contactor coil A1–A2", 10, 400, "middle", "#555")
 wire([(1290, y1), (1330, y1)], "#333", 2)
 contact_nc(1330, y1, "O/L 95-96")
 wire([(1370, y1), (Nx, y1)], "#333", 2); dot(Nx, y1, "#333")
-# rung 2: selector AUTO aux -> IN1
-y2 = 320
-wire([(Lx, y2), (925, y2)], "#333", 2); dot(Lx, y2, "#333")
-contact_no(925, y2, "selector AUTO (2nd block)")
-wire([(965, y2), (1015, y2)], "#333", 2)
-term(1030, y2, "IN1 +", GRN, "below"); text(1086, y2 + 4, "opto", 11, 500, "middle", GRN)
-a(f'<rect x="1058" y="{y2 - 12}" width="56" height="24" rx="4" fill="#effaf2" stroke="{GRN}" stroke-width="1.6"/>')
-text(1086, y2 + 4, "OPTO 1", 10.5, 700, "middle", GRN)
-wire([(1037, y2), (1058, y2)], GRN); wire([(1114, y2), (1135, y2)], GRN)
-term(1142, y2, "IN1 −", GRN, "below")
-wire([(1149, y2), (Nx, y2)], "#333", 2); dot(Nx, y2, "#333")
-text(1300, y2 - 12, "= STARTER AUTO", 11.5, 700, "middle", GRN)
-# rung 3: K1M aux 13-14 -> IN2
-y3 = 400
-wire([(Lx, y3), (925, y3)], "#333", 2); dot(Lx, y3, "#333")
-contact_no(925, y3, "K1M aux 13-14")
-wire([(965, y3), (1015, y3)], "#333", 2)
-term(1030, y3, "IN2 +", GRN, "below")
-a(f'<rect x="1058" y="{y3 - 12}" width="56" height="24" rx="4" fill="#effaf2" stroke="{GRN}" stroke-width="1.6"/>')
-text(1086, y3 + 4, "OPTO 2", 10.5, 700, "middle", GRN)
-wire([(1037, y3), (1058, y3)], GRN); wire([(1114, y3), (1135, y3)], GRN)
-term(1142, y3, "IN2 −", GRN, "below")
-wire([(1149, y3), (Nx, y3)], "#333", 2); dot(Nx, y3, "#333")
-text(1300, y3 - 12, "= RUN SIGNAL", 11.5, 700, "middle", GRN)
+# inputs: volt-free contacts, NOT on the L-N ladder
+a('<rect x="840" y="282" width="595" height="150" rx="8" fill="#f4fbf6" stroke="#2e9e4f" stroke-dasharray="5 4"/>')
+text(856, 302, "Volt-free contacts – separate contact blocks, no L or N on them", 11.5, 700, color=GRN)
+for y, lab, inp, what in [(345, "selector AUTO (extra NO block)", "IN1", "= STARTER AUTO"), (405, "K1M aux 13-14 (NO)", "IN2", "= RUN SIGNAL")]:
+    term(900, y, inp, GRN, "below")
+    wire([(907, y), (1010, y)], GRN)
+    contact_no(1010, y, lab, GRN)
+    wire([(1050, y), (1153, y)], GRN)
+    term(1160, y, "GND", GRN, "below")
+    text(1300, y + 4, what, 11.5, 700, "middle", GRN)
 text(1132, 452, "HAND and STOP work without the board – the relay only replaces the AUTO path.", 11, 400, "middle", "#555", True)
 
 # ---------------------------------------------------------------- panel B: VFD
@@ -220,13 +205,12 @@ vx, vy = 1205, 566
 a(f'<rect x="{vx}" y="{vy}" width="250" height="240" rx="8" fill="#f2f2f2" stroke="#333" stroke-width="1.6"/>')
 text(vx + 125, vy + 22, "CP2000 control terminals", 13, 600, "middle")
 text(vx + 125, vy + 232, "check parameter numbers in the drive manual", 10, 400, "middle", "#888", True)
-vt = [("FWD", 600), ("MI5", 640), ("DCM", 680), ("+24V", 720), ("RA", 752), ("RC", 776)]
+vt = [("FWD", 600), ("MI5", 640), ("DCM", 680), ("RA", 752), ("RC", 776)]
 for lab, y in vt:
     term(vx, y, lab, "#333", "right")
 text(vx + 70, 604, "run forward", 10.5, 400, "start", "#666")
 text(vx + 70, 644, "set 02-05 = 5 (reset)", 10.5, 400, "start", "#666")
 text(vx + 70, 684, "digital common", 10.5, 400, "start", "#666")
-text(vx + 70, 724, "internal 24 V", 10.5, 400, "start", "#666")
 text(vx + 70, 764, "relay: 02-13 = 1 (running)", 10.5, 400, "start", "#666")
 # board terminals on left
 bx = 860
@@ -236,17 +220,15 @@ wire([(bx + 7, 660), (1000, 660), (1000, 680), (vx - 7, 680)], BLU)
 term(bx, 625, "K2 NO", PUR, "left"); term(bx, 700 - 5, "K2 COM", PUR, "left")
 wire([(bx + 7, 625), (1150, 625), (1150, 640), (vx - 7, 640)], PUR)
 wire([(bx + 7, 695), (1020, 695), (1020, 680)], PUR); dot(1020, 680, PUR); dot(1000, 680, BLU)
-# IN2 from RA/RC with +24V
-term(bx, 752, "IN2 +", GRN, "left"); term(bx, 776, "IN2 −", GRN, "left")
-wire([(vx - 7, 720), (1170, 720), (1170, 752), (vx - 7, 752)], "#333", 2)
-wire([(vx - 7, 776), (1100, 776), (1100, 752), (bx + 7, 752)], GRN)
-wire([(bx + 7, 776), (1060, 776), (1060, 800), (1185, 800), (1185, 680)], GRN)
-dot(1185, 680, GRN)
-text(1060, 742, "24 V DC opto for IN2", 10.5, 600, "middle", GRN)
+# IN2 straight from the VFD relay RA/RC (volt-free)
+term(bx, 752, "IN2", GRN, "left"); term(bx, 776, "GND", GRN, "left")
+wire([(bx + 7, 752), (vx - 7, 752)], GRN)
+wire([(bx + 7, 776), (vx - 7, 776)], GRN)
+text(1040, 744, "volt-free relay contact – straight to the board", 10.5, 600, "middle", GRN)
 text(820, 534, "Relay 1 closes FWD–DCM = run.", 11.5, 600)
 text(820, 552, "Relay 2 pulses MI5–DCM = fault reset.", 11.5, 600)
 text(1070, 534, "Run source 00-21 = 1 (terminals)", 11, 400, color="#555")
-text(1070, 552, "IN1: selector AUTO contact, +24V like IN2", 11, 400, color="#555")
+text(1070, 552, "IN1: selector AUTO contact to IN1 / GND", 11, 400, color="#555")
 
 # ---------------------------------------------------------------- notes
 a('<rect x="20" y="652" width="745" height="390" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>')
@@ -254,7 +236,7 @@ text(36, 676, "3 · PARTS AND NOTES", 14, 700, color="#555")
 notes = [
     ("ESP32 DevKit V1 (30-pin)", "ESPHome, Wi-Fi to the site's Home Assistant"),
     ("2-ch 5 V relay module with optocouplers", "SRD-05VDC-SL-C, contacts 10 A / 250 V – only switch control circuits"),
-    ("2-ch PC817 opto input module", "230 V AC type for starters · 24 V DC type for VFD terminals"),
+    ("Inputs: 10 kΩ, 1 kΩ, 100 nF per input", "on a strip board – screw terminals IN1, IN2, GND, twisted pair to the contacts"),
     ("HLK-PM05 or Mean Well IRM-05-5", "5 V 1 A from the panel's control supply, with a 2 A fuse"),
     ("DIN-rail enclosure + 3 A MCB / fuse", "label the board's 230 V terminals"),
 ]
@@ -280,7 +262,7 @@ a('<rect x="785" y="830" width="695" height="212" rx="12" fill="#fff" stroke="#b
 text(801, 852, "4 · CHECK IT", 14, 700, color="#555")
 for i, line in enumerate([
     "1. Selector on OFF → Pumps page shows “Not in AUTO”. On AUTO → “Starter: AUTO”.",
-    "2. Pumps page → Run 10 min → relay 1 clicks, contactor pulls in, IN2 LED on, page shows “Running”.",
+    "2. Pumps page → Run 10 min → relay 1 clicks, contactor pulls in, page shows “Running”.",
     "3. Trip the overload (or open the isolator) and press Run → after 20 s “Pump didn't start”.",
     "4. Selector to HAND → pump runs, page shows “In HAND” and sends one alert.",
     "5. Unplug the Wi-Fi router while it runs → the relay drops out after 10 min.",

@@ -3,7 +3,7 @@
 <rect x="0" y="0" width="1500" height="58" fill="#111"/>
 <text x="28" y="37" font-size="24" font-weight="800" text-anchor="start" fill="#fff">HAMLET</text>
 <text x="126" y="37" font-size="18" font-weight="300" text-anchor="start" fill="#fff">elektries</text>
-<text x="810.0" y="37" font-size="20" font-weight="500" text-anchor="middle" fill="#fff">Pump relay board – ESP32 + 2 relays + 2 isolated inputs + flow</text>
+<text x="810.0" y="37" font-size="20" font-weight="500" text-anchor="middle" fill="#fff">Pump relay board – ESP32 + 2 relays + 2 dry-contact inputs + flow</text>
 <text x="1472" y="37" font-size="12" font-weight="400" text-anchor="end" fill="#bbb">firmware: esphome/hamlet-pump-relay.yaml</text>
 <rect x="20" y="76" width="745" height="560" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>
 <text x="36" y="100" font-size="14" font-weight="700" text-anchor="start" fill="#555">1 · THE BOARD (in a small DIN enclosure inside the panel)</text>
@@ -99,33 +99,30 @@
 <rect x="738" y="319" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
 <text x="733" y="330" font-size="11" font-weight="600" text-anchor="end" fill="#222">K2 NO</text>
 <rect x="575" y="390" width="170" height="200" rx="8" fill="#effaf2" stroke="#333" stroke-width="1.6"/>
-<text x="660.0" y="412" font-size="15" font-weight="600" text-anchor="middle" fill="#222">2-ch opto input</text>
-<text x="660.0" y="430" font-size="11.5" font-weight="400" text-anchor="middle" fill="#555">PC817 · 230 V AC or 24 V DC</text>
+<text x="660.0" y="412" font-size="15" font-weight="600" text-anchor="middle" fill="#222">Dry-contact inputs</text>
+<text x="660.0" y="430" font-size="11.5" font-weight="400" text-anchor="middle" fill="#555">10 kΩ pull-up · 1 kΩ series</text>
+<text x="660.0" y="445" font-size="11.5" font-weight="400" text-anchor="middle" fill="#555">100 nF to GND (per input)</text>
 <circle cx="575" cy="470" r="4" fill="#fff" stroke="#333" stroke-width="1.8"/>
-<text x="585" y="474" font-size="12" font-weight="500" text-anchor="start" fill="#222">VCC</text>
+<text x="585" y="474" font-size="12" font-weight="500" text-anchor="start" fill="#222">3V3</text>
 <circle cx="575" cy="498" r="4" fill="#fff" stroke="#333" stroke-width="1.8"/>
 <text x="585" y="502" font-size="12" font-weight="500" text-anchor="start" fill="#222">GND</text>
 <circle cx="575" cy="526" r="4" fill="#fff" stroke="#333" stroke-width="1.8"/>
-<text x="585" y="530" font-size="12" font-weight="500" text-anchor="start" fill="#222">OUT1</text>
+<text x="585" y="530" font-size="12" font-weight="500" text-anchor="start" fill="#222">GPIO32</text>
 <circle cx="575" cy="554" r="4" fill="#fff" stroke="#333" stroke-width="1.8"/>
-<text x="585" y="558" font-size="12" font-weight="500" text-anchor="start" fill="#222">OUT2</text>
+<text x="585" y="558" font-size="12" font-weight="500" text-anchor="start" fill="#222">GPIO33</text>
 <path d="M484 390 L510 390 L510 470 L571 470" fill="none" stroke="#ef8a00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="498" y="384" font-size="10.5" font-weight="700" text-anchor="middle" fill="#ef8a00">3V3</text>
 <path d="M540 252 L540 498 L571 498" fill="none" stroke="#222" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="540" cy="252" r="3.6" fill="#222"/>
 <path d="M484 430 L520 430 L520 526 L571 526" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M484 462 L500 462 L500 554 L571 554" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="470" y="444" font-size="10" font-weight="400" text-anchor="start" fill="#222"></text>
-<text x="526" y="545" font-size="10" font-weight="400" text-anchor="start" fill="#222"></text>
-<rect x="738" y="463" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
-<text x="733" y="474" font-size="11" font-weight="600" text-anchor="end" fill="#222">IN1 +</text>
-<rect x="738" y="491" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
-<text x="733" y="502" font-size="11" font-weight="600" text-anchor="end" fill="#222">IN1 −</text>
-<rect x="738" y="519" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
-<text x="733" y="530" font-size="11" font-weight="600" text-anchor="end" fill="#222">IN2 +</text>
-<rect x="738" y="547" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
-<text x="733" y="558" font-size="11" font-weight="600" text-anchor="end" fill="#222">IN2 −</text>
-<text x="660" y="610" font-size="10.5" font-weight="400" text-anchor="middle" fill="#777" font-style="italic">OUT pulls GPIO to GND when IN is live</text>
+<rect x="738" y="469" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
+<text x="733" y="480" font-size="11" font-weight="600" text-anchor="end" fill="#222">IN1</text>
+<rect x="738" y="509" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
+<text x="733" y="520" font-size="11" font-weight="600" text-anchor="end" fill="#222">IN2</text>
+<rect x="738" y="549" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
+<text x="733" y="560" font-size="11" font-weight="600" text-anchor="end" fill="#222">GND</text>
+<text x="660" y="610" font-size="10.5" font-weight="400" text-anchor="middle" fill="#777" font-style="italic">contact closed = input ON</text>
 <path d="M40 560 L66 560" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="74" y="564" font-size="12" font-weight="400" text-anchor="start" fill="#222">+5 V</text>
 <path d="M152 560 L178 560" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
@@ -140,7 +137,7 @@
 <text x="234" y="586" font-size="12" font-weight="400" text-anchor="start" fill="#222">relay 2 – RESET</text>
 <path d="M376 582 L402 582" fill="none" stroke="#2e9e4f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="410" y="586" font-size="12" font-weight="400" text-anchor="start" fill="#222">inputs</text>
-<text x="40" y="618" font-size="11.5" font-weight="500" text-anchor="start" fill="#a33">Keep 230 V wiring on the right-hand terminals only – nothing above 5 V reaches the ESP32.</text>
+<text x="40" y="618" font-size="11.5" font-weight="500" text-anchor="start" fill="#a33">IN1 / IN2 take volt-free (dry) contacts only – never connect panel voltage to them.</text>
 <rect x="785" y="76" width="695" height="390" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>
 <text x="801" y="100" font-size="14" font-weight="700" text-anchor="start" fill="#555">2A · DOL / star-delta STARTER (230 V control)</text>
 <path d="M820 120 L820 440" fill="none" stroke="#8b5a2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
@@ -192,45 +189,32 @@
 <text x="1350" y="160" font-size="11" font-weight="500" text-anchor="middle" fill="#333">O/L 95-96</text>
 <path d="M1370 175 L1455 175" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="1455" cy="175" r="3.6" fill="#333"/>
-<path d="M820 320 L925 320" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="820" cy="320" r="3.6" fill="#333"/>
-<line x1="925" y1="320" x2="937" y2="320" stroke="#333" stroke-width="2"/>
-<line x1="937" y1="310" x2="937" y2="330" stroke="#333" stroke-width="2"/>
-<line x1="953" y1="310" x2="953" y2="330" stroke="#333" stroke-width="2"/>
-<line x1="953" y1="320" x2="965" y2="320" stroke="#333" stroke-width="2"/>
-<text x="945" y="305" font-size="11" font-weight="500" text-anchor="middle" fill="#333">selector AUTO (2nd block)</text>
-<path d="M965 320 L1015 320" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="1023" y="313" width="14" height="14" fill="#f6f6f6" stroke="#2e9e4f" stroke-width="1.6"/>
-<text x="1030" y="342" font-size="11" font-weight="600" text-anchor="middle" fill="#222">IN1 +</text>
-<text x="1086" y="324" font-size="11" font-weight="500" text-anchor="middle" fill="#2e9e4f">opto</text>
-<rect x="1058" y="308" width="56" height="24" rx="4" fill="#effaf2" stroke="#2e9e4f" stroke-width="1.6"/>
-<text x="1086" y="324" font-size="10.5" font-weight="700" text-anchor="middle" fill="#2e9e4f">OPTO 1</text>
-<path d="M1037 320 L1058 320" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M1114 320 L1135 320" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="1135" y="313" width="14" height="14" fill="#f6f6f6" stroke="#2e9e4f" stroke-width="1.6"/>
-<text x="1142" y="342" font-size="11" font-weight="600" text-anchor="middle" fill="#222">IN1 −</text>
-<path d="M1149 320 L1455 320" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1455" cy="320" r="3.6" fill="#333"/>
-<text x="1300" y="308" font-size="11.5" font-weight="700" text-anchor="middle" fill="#2e9e4f">= STARTER AUTO</text>
-<path d="M820 400 L925 400" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="820" cy="400" r="3.6" fill="#333"/>
-<line x1="925" y1="400" x2="937" y2="400" stroke="#333" stroke-width="2"/>
-<line x1="937" y1="390" x2="937" y2="410" stroke="#333" stroke-width="2"/>
-<line x1="953" y1="390" x2="953" y2="410" stroke="#333" stroke-width="2"/>
-<line x1="953" y1="400" x2="965" y2="400" stroke="#333" stroke-width="2"/>
-<text x="945" y="385" font-size="11" font-weight="500" text-anchor="middle" fill="#333">K1M aux 13-14</text>
-<path d="M965 400 L1015 400" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="1023" y="393" width="14" height="14" fill="#f6f6f6" stroke="#2e9e4f" stroke-width="1.6"/>
-<text x="1030" y="422" font-size="11" font-weight="600" text-anchor="middle" fill="#222">IN2 +</text>
-<rect x="1058" y="388" width="56" height="24" rx="4" fill="#effaf2" stroke="#2e9e4f" stroke-width="1.6"/>
-<text x="1086" y="404" font-size="10.5" font-weight="700" text-anchor="middle" fill="#2e9e4f">OPTO 2</text>
-<path d="M1037 400 L1058 400" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M1114 400 L1135 400" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="1135" y="393" width="14" height="14" fill="#f6f6f6" stroke="#2e9e4f" stroke-width="1.6"/>
-<text x="1142" y="422" font-size="11" font-weight="600" text-anchor="middle" fill="#222">IN2 −</text>
-<path d="M1149 400 L1455 400" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1455" cy="400" r="3.6" fill="#333"/>
-<text x="1300" y="388" font-size="11.5" font-weight="700" text-anchor="middle" fill="#2e9e4f">= RUN SIGNAL</text>
+<rect x="840" y="282" width="595" height="150" rx="8" fill="#f4fbf6" stroke="#2e9e4f" stroke-dasharray="5 4"/>
+<text x="856" y="302" font-size="11.5" font-weight="700" text-anchor="start" fill="#2e9e4f">Volt-free contacts – separate contact blocks, no L or N on them</text>
+<rect x="893" y="338" width="14" height="14" fill="#f6f6f6" stroke="#2e9e4f" stroke-width="1.6"/>
+<text x="900" y="367" font-size="11" font-weight="600" text-anchor="middle" fill="#222">IN1</text>
+<path d="M907 345 L1010 345" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1010" y1="345" x2="1022" y2="345" stroke="#2e9e4f" stroke-width="2"/>
+<line x1="1022" y1="335" x2="1022" y2="355" stroke="#2e9e4f" stroke-width="2"/>
+<line x1="1038" y1="335" x2="1038" y2="355" stroke="#2e9e4f" stroke-width="2"/>
+<line x1="1038" y1="345" x2="1050" y2="345" stroke="#2e9e4f" stroke-width="2"/>
+<text x="1030" y="330" font-size="11" font-weight="500" text-anchor="middle" fill="#333">selector AUTO (extra NO block)</text>
+<path d="M1050 345 L1153 345" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1153" y="338" width="14" height="14" fill="#f6f6f6" stroke="#2e9e4f" stroke-width="1.6"/>
+<text x="1160" y="367" font-size="11" font-weight="600" text-anchor="middle" fill="#222">GND</text>
+<text x="1300" y="349" font-size="11.5" font-weight="700" text-anchor="middle" fill="#2e9e4f">= STARTER AUTO</text>
+<rect x="893" y="398" width="14" height="14" fill="#f6f6f6" stroke="#2e9e4f" stroke-width="1.6"/>
+<text x="900" y="427" font-size="11" font-weight="600" text-anchor="middle" fill="#222">IN2</text>
+<path d="M907 405 L1010 405" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1010" y1="405" x2="1022" y2="405" stroke="#2e9e4f" stroke-width="2"/>
+<line x1="1022" y1="395" x2="1022" y2="415" stroke="#2e9e4f" stroke-width="2"/>
+<line x1="1038" y1="395" x2="1038" y2="415" stroke="#2e9e4f" stroke-width="2"/>
+<line x1="1038" y1="405" x2="1050" y2="405" stroke="#2e9e4f" stroke-width="2"/>
+<text x="1030" y="390" font-size="11" font-weight="500" text-anchor="middle" fill="#333">K1M aux 13-14 (NO)</text>
+<path d="M1050 405 L1153 405" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1153" y="398" width="14" height="14" fill="#f6f6f6" stroke="#2e9e4f" stroke-width="1.6"/>
+<text x="1160" y="427" font-size="11" font-weight="600" text-anchor="middle" fill="#222">GND</text>
+<text x="1300" y="409" font-size="11.5" font-weight="700" text-anchor="middle" fill="#2e9e4f">= RUN SIGNAL</text>
 <text x="1132" y="452" font-size="11" font-weight="400" text-anchor="middle" fill="#555" font-style="italic">HAND and STOP work without the board – the relay only replaces the AUTO path.</text>
 <rect x="785" y="482" width="695" height="336" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>
 <text x="801" y="506" font-size="14" font-weight="700" text-anchor="start" fill="#555">2B · VFD (Delta CP2000 shown – terminals on the control board)</text>
@@ -243,8 +227,6 @@
 <text x="1217" y="644" font-size="11" font-weight="600" text-anchor="start" fill="#222">MI5</text>
 <rect x="1198" y="673" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
 <text x="1217" y="684" font-size="11" font-weight="600" text-anchor="start" fill="#222">DCM</text>
-<rect x="1198" y="713" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
-<text x="1217" y="724" font-size="11" font-weight="600" text-anchor="start" fill="#222">+24V</text>
 <rect x="1198" y="745" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
 <text x="1217" y="756" font-size="11" font-weight="600" text-anchor="start" fill="#222">RA</text>
 <rect x="1198" y="769" width="14" height="14" fill="#f6f6f6" stroke="#333" stroke-width="1.6"/>
@@ -252,7 +234,6 @@
 <text x="1275" y="604" font-size="10.5" font-weight="400" text-anchor="start" fill="#666">run forward</text>
 <text x="1275" y="644" font-size="10.5" font-weight="400" text-anchor="start" fill="#666">set 02-05 = 5 (reset)</text>
 <text x="1275" y="684" font-size="10.5" font-weight="400" text-anchor="start" fill="#666">digital common</text>
-<text x="1275" y="724" font-size="10.5" font-weight="400" text-anchor="start" fill="#666">internal 24 V</text>
 <text x="1275" y="764" font-size="10.5" font-weight="400" text-anchor="start" fill="#666">relay: 02-13 = 1 (running)</text>
 <rect x="853" y="593" width="14" height="14" fill="#f6f6f6" stroke="#1e6fd9" stroke-width="1.6"/>
 <text x="848" y="604" font-size="11" font-weight="600" text-anchor="end" fill="#222">K1 NO</text>
@@ -269,18 +250,16 @@
 <circle cx="1020" cy="680" r="3.6" fill="#8e44ad"/>
 <circle cx="1000" cy="680" r="3.6" fill="#1e6fd9"/>
 <rect x="853" y="745" width="14" height="14" fill="#f6f6f6" stroke="#2e9e4f" stroke-width="1.6"/>
-<text x="848" y="756" font-size="11" font-weight="600" text-anchor="end" fill="#222">IN2 +</text>
+<text x="848" y="756" font-size="11" font-weight="600" text-anchor="end" fill="#222">IN2</text>
 <rect x="853" y="769" width="14" height="14" fill="#f6f6f6" stroke="#2e9e4f" stroke-width="1.6"/>
-<text x="848" y="780" font-size="11" font-weight="600" text-anchor="end" fill="#222">IN2 −</text>
-<path d="M1198 720 L1170 720 L1170 752 L1198 752" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M1198 776 L1100 776 L1100 752 L867 752" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M867 776 L1060 776 L1060 800 L1185 800 L1185 680" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1185" cy="680" r="3.6" fill="#2e9e4f"/>
-<text x="1060" y="742" font-size="10.5" font-weight="600" text-anchor="middle" fill="#2e9e4f">24 V DC opto for IN2</text>
+<text x="848" y="780" font-size="11" font-weight="600" text-anchor="end" fill="#222">GND</text>
+<path d="M867 752 L1198 752" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M867 776 L1198 776" fill="none" stroke="#2e9e4f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1040" y="744" font-size="10.5" font-weight="600" text-anchor="middle" fill="#2e9e4f">volt-free relay contact – straight to the board</text>
 <text x="820" y="534" font-size="11.5" font-weight="600" text-anchor="start" fill="#222">Relay 1 closes FWD–DCM = run.</text>
 <text x="820" y="552" font-size="11.5" font-weight="600" text-anchor="start" fill="#222">Relay 2 pulses MI5–DCM = fault reset.</text>
 <text x="1070" y="534" font-size="11" font-weight="400" text-anchor="start" fill="#555">Run source 00-21 = 1 (terminals)</text>
-<text x="1070" y="552" font-size="11" font-weight="400" text-anchor="start" fill="#555">IN1: selector AUTO contact, +24V like IN2</text>
+<text x="1070" y="552" font-size="11" font-weight="400" text-anchor="start" fill="#555">IN1: selector AUTO contact to IN1 / GND</text>
 <rect x="20" y="652" width="745" height="390" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>
 <text x="36" y="676" font-size="14" font-weight="700" text-anchor="start" fill="#555">3 · PARTS AND NOTES</text>
 <text x="40" y="704" font-size="14" font-weight="700" text-anchor="start" fill="#222">•</text>
@@ -290,8 +269,8 @@
 <text x="56" y="744" font-size="12.5" font-weight="600" text-anchor="start" fill="#222">2-ch 5 V relay module with optocouplers</text>
 <text x="56" y="760" font-size="11.5" font-weight="400" text-anchor="start" fill="#555">SRD-05VDC-SL-C, contacts 10 A / 250 V – only switch control circuits</text>
 <text x="40" y="784" font-size="14" font-weight="700" text-anchor="start" fill="#222">•</text>
-<text x="56" y="784" font-size="12.5" font-weight="600" text-anchor="start" fill="#222">2-ch PC817 opto input module</text>
-<text x="56" y="800" font-size="11.5" font-weight="400" text-anchor="start" fill="#555">230 V AC type for starters · 24 V DC type for VFD terminals</text>
+<text x="56" y="784" font-size="12.5" font-weight="600" text-anchor="start" fill="#222">Inputs: 10 kΩ, 1 kΩ, 100 nF per input</text>
+<text x="56" y="800" font-size="11.5" font-weight="400" text-anchor="start" fill="#555">on a strip board – screw terminals IN1, IN2, GND, twisted pair to the contacts</text>
 <text x="40" y="824" font-size="14" font-weight="700" text-anchor="start" fill="#222">•</text>
 <text x="56" y="824" font-size="12.5" font-weight="600" text-anchor="start" fill="#222">HLK-PM05 or Mean Well IRM-05-5</text>
 <text x="56" y="840" font-size="11.5" font-weight="400" text-anchor="start" fill="#555">5 V 1 A from the panel's control supply, with a 2 A fuse</text>
@@ -308,7 +287,7 @@
 <rect x="785" y="830" width="695" height="212" rx="12" fill="#fff" stroke="#bbb" stroke-dasharray="6 5"/>
 <text x="801" y="852" font-size="14" font-weight="700" text-anchor="start" fill="#555">4 · CHECK IT</text>
 <text x="801" y="878" font-size="12.5" font-weight="400" text-anchor="start" fill="#222">1. Selector on OFF → Pumps page shows “Not in AUTO”. On AUTO → “Starter: AUTO”.</text>
-<text x="801" y="900" font-size="12.5" font-weight="400" text-anchor="start" fill="#222">2. Pumps page → Run 10 min → relay 1 clicks, contactor pulls in, IN2 LED on, page shows “Running”.</text>
+<text x="801" y="900" font-size="12.5" font-weight="400" text-anchor="start" fill="#222">2. Pumps page → Run 10 min → relay 1 clicks, contactor pulls in, page shows “Running”.</text>
 <text x="801" y="922" font-size="12.5" font-weight="400" text-anchor="start" fill="#222">3. Trip the overload (or open the isolator) and press Run → after 20 s “Pump didn't start”.</text>
 <text x="801" y="944" font-size="12.5" font-weight="400" text-anchor="start" fill="#222">4. Selector to HAND → pump runs, page shows “In HAND” and sends one alert.</text>
 <text x="801" y="966" font-size="12.5" font-weight="400" text-anchor="start" fill="#222">5. Unplug the Wi-Fi router while it runs → the relay drops out after 10 min.</text>

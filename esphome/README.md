@@ -1,13 +1,13 @@
 # Hamlet Pump relay board (ESP32)
 
-An ESP32 with **2 relays**, **2 isolated inputs** and a **water-flow pulse input**. It sits in the pump panel and lets Hamlet Pump run the pump:
+An ESP32 with **2 relays**, **2 dry-contact inputs** and a **water-flow pulse input**. It sits in the pump panel and lets Hamlet Pump run the pump:
 
 | | Wired to | In Home Assistant | Map it in Hamlet Pump as |
 |---|---|---|---|
 | **Relay 1 – RUN** | AUTO leg of the starter (in series with the selector's AUTO contact, feeding the contactor coil) · or VFD **FWD–DCM** | `switch.<name>_pump` | **Pump switch** |
 | **Relay 2 – RESET** | VFD multi-function input set to *Reset* (1 s pulse) · or spare | `button.<name>_reset_pulse` | – |
-| **Input 1 – STARTER AUTO** | Selector switch: an extra NO contact block that closes on AUTO | `binary_sensor.<name>_starter_auto` | **Starter selector on AUTO** |
-| **Input 2 – RUN SIGNAL** | Contactor aux **13-14** · or VFD running relay (RA/RC) | `binary_sensor.<name>_run_signal` | **Pump running signal** |
+| **Input 1 – STARTER AUTO** | Volt-free: an extra NO contact block on the selector that closes on AUTO | `binary_sensor.<name>_starter_auto` | **Starter selector on AUTO** |
+| **Input 2 – RUN SIGNAL** | Volt-free: contactor aux **13-14** · or the VFD running relay (RA/RC) | `binary_sensor.<name>_run_signal` | **Pump running signal** |
 | **Flow pulses (GPIO25)** | Water meter pulse output (reed) · or hall-effect flow sensor | `sensor.<name>_flow` (L/min) | **Flow** |
 | | | `sensor.<name>_water_total` (L) | **Water meter total** |
 
@@ -20,6 +20,15 @@ An ESP32 with **2 relays**, **2 isolated inputs** and a **water-flow pulse input
 - **Running without a start:** there's a run signal, but the relay is off, for 60 s. That usually means a stuck contactor or wiring that bypasses the relay, and the app sends an alert.
 
 Change the times under Pumps page → Installer settings → General.
+
+## Dry-contact inputs
+
+IN1 and IN2 take **volt-free contacts only**: a contact that just closes, with no voltage on it, wired between the input and GND.
+
+- **Use separate contact blocks:** a spare NO block on the selector and an aux contact on the contactor. Never use a contact that also switches 230 V or 24 V in the panel.
+- **VFD relay:** the CP2000's RA/RC relay is volt-free, so it goes straight to IN2 and GND. Don't connect anything from the drive's +24V or DCM to the board's inputs.
+- **Cable:** use twisted pair and keep it away from motor cables. The 10 kΩ / 1 kΩ / 100 nF parts at the board stop interference from causing false switching. Keep the cable under about 20 m, all inside the panel.
+- **Contact closed = ON:** the board debounces both inputs for 50 ms.
 
 ## Water flow (pulse input)
 
@@ -52,7 +61,7 @@ These work even when Home Assistant or the Wi-Fi is down:
 
 - ESP32 DevKit V1 (30- or 38-pin)
 - 2-channel 5 V relay module with optocouplers (SRD-05VDC-SL-C). Use it only to switch control circuits (coils, VFD inputs), never the motor.
-- 2-channel PC817 opto input module. Use the **230 V AC** type for starter contacts and the **24 V DC** type for VFD terminals.
+- Per input: a 10 kΩ pull-up to 3.3 V, a 1 kΩ series resistor and a 100 nF capacitor to GND, on a strip board with screw terminals IN1, IN2 and GND
 - Water meter with a pulse output (reed), or a hall flow sensor (YF-S201 / YF-DN50), plus a 10 kΩ resistor and a 100 nF capacitor
 - 5 V supply: HLK-PM05 or Mean Well IRM-05-5, on a 2 A fuse from the control supply
 - A DIN-rail enclosure
