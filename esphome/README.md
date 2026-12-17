@@ -84,6 +84,10 @@ The pins are set in the YAML's `substitutions`. If your relay module switches on
 
 **No Wi-Fi at the pump?** The board opens its own hotspot, called `<name> setup`. Connect a phone to it and pick the site's network.
 
+## No Wi-Fi at the pump?
+
+Use the **LoRa version** in [`lora/`](lora/README.md). A pump node in the panel talks over LoRa (868 MHz, km range) to a gateway at the house, and the gateway talks to Home Assistant. It starts as a bench demo with two Heltec WiFi LoRa 32 V3 boards.
+
 ## Several pumps on one farm
 
 Use one board per pump, each with its own `name` (`borehole-1`, `borehole-2`, `house-pump`), and add one Hamlet Pump per board. They can share the same secrets.

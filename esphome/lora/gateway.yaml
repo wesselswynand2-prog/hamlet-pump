@@ -1,0 +1,329 @@
+# Hamlet Pump – LoRa GATEWAY (at the house, on Wi-Fi)            DEMO / BENCH VERSION
+#
+# Heltec WiFi LoRa 32 V3 (ESP32-S3 + SX1262 + OLED), 868 MHz.
+# Talks to the pump node (pump-node.yaml) over encrypted LoRa and to Home Assistant over Wi-Fi.
+#
+# In Home Assistant → Hamlet Pump → Configure, map:
+#   Pump switch          -> switch.pump_gateway_pump
+#   Pump running signal  -> binary_sensor.pump_gateway_run_signal
+#   Starter on AUTO      -> binary_sensor.pump_gateway_starter_auto
+#   Flow                 -> sensor.pump_gateway_flow
+#   Water meter total    -> sensor.pump_gateway_water_total
+#
+# The Pump switch shows what the RELAY at the pump really does (feedback over LoRa), not just what was asked.
+
+substitutions:
+  name: pump-gateway
+  friendly_name: Pump gateway
+  pump_node: borehole-1-lora       # the pump node's name
+  failsafe_minutes: "10"           # no Home Assistant for this long -> tell the pump to stop
+  link_timeout_s: "300"            # no packet from the node for this long -> "LoRa link" off (5 missed updates)
+  lora_frequency: "868100000"
+  lora_power: "14"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  comment: Hamlet Elektries LoRa pump gateway
+  project:
+    name: hamlet.pump-lora-gateway
+    version: "0.1.0"
+  on_boot:
+    priority: 600
+    then:
+      - output.turn_on: vext_off
+
+esp32:
+  board: heltec_wifi_lora_32_V3
+  variant: esp32s3
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  on_client_connected:
+    - script.stop: failsafe
+  on_client_disconnected:
+    - script.execute: failsafe
+
+ota:
+  - platform: esphome
+    encryption:
+      key: !secret ota_key
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: ${name} setup
+    password: !secret ap_password
+
+captive_portal:
+
+globals:
+  - id: want_run                   # what Home Assistant asked for
+    type: bool
+    initial_value: "false"
+  - id: want_reset
+    type: bool
+    initial_value: "false"
+  - id: hb
+    type: int
+    initial_value: "0"
+  - id: last_rx_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: rx_rssi
+    type: float
+    initial_value: "NAN"
+  - id: rx_snr
+    type: float
+    initial_value: "NAN"
+
+# ------------------------------------------------------------------ LoRa radio (same settings as the node)
+spi:
+  clk_pin: GPIO9
+  mosi_pin: GPIO10
+  miso_pin: GPIO11
+
+sx126x:
+  id: lora
+  hw_version: sx1262
+  cs_pin: GPIO8
+  rst_pin: GPIO12
+  busy_pin: GPIO13
+  dio1_pin: GPIO14
+  rf_switch: true
+  tcxo_voltage: 1_8V
+  tcxo_delay: 5ms
+  frequency: ${lora_frequency}
+  modulation: LORA
+  bandwidth: 125_0kHz
+  spreading_factor: 9
+  coding_rate: CR_4_5
+  preamble_size: 8
+  sync_value: [0x14, 0x24]
+  crc_enable: true
+  pa_power: ${lora_power}
+  rx_start: true
+  on_packet:
+    then:
+      - lambda: |-
+          id(rx_rssi) = rssi;
+          id(rx_snr) = snr;
+
+packet_transport:
+  platform: sx126x
+  update_interval: 60s             # command + heartbeat every minute; a new command goes out straight away
+  encryption:
+    key: !secret lora_key
+  rolling_code_enable: true
+  binary_sensors:
+    - cmd_run
+    - cmd_reset
+  sensors:
+    - heartbeat
+  providers:
+    - name: ${pump_node}
+      encryption:
+        key: !secret lora_key
+
+# ------------------------------------------------------------------ to the node
+# (template binary sensors follow their lambda continuously; a change is sent over LoRa straight away)
+binary_sensor:
+  - platform: template
+    id: cmd_run
+    internal: true
+    lambda: return id(want_run);
+  - platform: template
+    id: cmd_reset
+    internal: true
+    lambda: return id(want_reset);
+
+  # ---------------------------------------------------------------- from the node (shown in Home Assistant)
+  - platform: packet_transport
+    id: node_relay
+    provider: ${pump_node}
+    remote_id: relay_state
+    internal: true
+    on_state:
+      - lambda: id(last_rx_ms) = millis();
+  - platform: packet_transport
+    id: starter_auto
+    name: Starter AUTO
+    internal: false
+    icon: mdi:auto-mode
+    provider: ${pump_node}
+    remote_id: starter_auto
+    on_state:
+      - lambda: id(last_rx_ms) = millis();
+  - platform: packet_transport
+    id: run_signal
+    name: Run signal
+    internal: false
+    device_class: running
+    provider: ${pump_node}
+    remote_id: run_signal
+    on_state:
+      - lambda: id(last_rx_ms) = millis();
+
+  - platform: template
+    id: link
+    name: LoRa link
+    device_class: connectivity
+    lambda: |-
+      return id(last_rx_ms) != 0 && (millis() - id(last_rx_ms)) < ${link_timeout_s} * 1000UL;
+
+  - platform: status
+    name: Connected
+
+sensor:
+  - platform: template
+    id: heartbeat
+    internal: true
+    update_interval: 60s
+    lambda: |-
+      id(hb) = (id(hb) + 1) % 1000;
+      return id(hb);
+
+  - platform: packet_transport
+    id: flow
+    name: Flow
+    internal: false
+    icon: mdi:waves-arrow-right
+    unit_of_measurement: L/min
+    device_class: volume_flow_rate
+    state_class: measurement
+    accuracy_decimals: 1
+    provider: ${pump_node}
+    remote_id: flow
+    on_value:
+      - lambda: id(last_rx_ms) = millis();
+  - platform: packet_transport
+    id: water_total
+    name: Water total
+    internal: false
+    icon: mdi:water
+    unit_of_measurement: L
+    device_class: water
+    state_class: total_increasing
+    accuracy_decimals: 0
+    provider: ${pump_node}
+    remote_id: water_total
+    on_value:
+      - lambda: id(last_rx_ms) = millis();
+  - platform: packet_transport
+    id: node_rssi
+    name: Node hears gateway
+    internal: false
+    unit_of_measurement: dBm
+    device_class: signal_strength
+    entity_category: diagnostic
+    provider: ${pump_node}
+    remote_id: node_rssi
+    on_value:
+      - lambda: id(last_rx_ms) = millis();
+
+  - platform: template
+    name: Gateway hears node
+    unit_of_measurement: dBm
+    device_class: signal_strength
+    entity_category: diagnostic
+    update_interval: 30s
+    lambda: return id(rx_rssi);
+  - platform: template
+    name: LoRa SNR
+    unit_of_measurement: dB
+    entity_category: diagnostic
+    update_interval: 30s
+    lambda: return id(rx_snr);
+  - platform: template
+    name: Last heard
+    unit_of_measurement: s
+    icon: mdi:timer-sand
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: |-
+      if (id(last_rx_ms) == 0) return NAN;
+      return (millis() - id(last_rx_ms)) / 1000;
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    entity_category: diagnostic
+    update_interval: 60s
+
+# ------------------------------------------------------------------ Home Assistant controls
+switch:
+  - platform: template
+    id: pump
+    name: Pump
+    icon: mdi:pump
+    lambda: return id(node_relay).state;   # real relay state from the node
+    turn_on_action:
+      - lambda: id(want_run) = true;
+    turn_off_action:
+      - lambda: id(want_run) = false;
+
+button:
+  - platform: template
+    name: Reset pulse
+    icon: mdi:restart-alert
+    on_press:
+      - lambda: id(want_reset) = true;
+      - delay: 3s
+      - lambda: id(want_reset) = false;
+  - platform: restart
+    name: Restart gateway
+    entity_category: diagnostic
+
+script:
+  - id: failsafe                   # Home Assistant gone: give it a while, then stop the pump
+    mode: restart
+    then:
+      - delay: !lambda "return ${failsafe_minutes} * 60 * 1000;"
+      - if:
+          condition:
+            not:
+              api.connected:
+          then:
+            - lambda: id(want_run) = false;
+      
+# ------------------------------------------------------------------ OLED
+i2c:
+  sda: GPIO17
+  scl: GPIO18
+  frequency: 400kHz
+
+output:
+  - platform: gpio
+    id: vext_off
+    pin:
+      number: GPIO36
+      inverted: true
+
+font:
+  - file: "gfonts://Roboto"
+    id: f_small
+    size: 11
+  - file: "gfonts://Roboto@700"
+    id: f_big
+    size: 14
+
+display:
+  - platform: ssd1306_i2c
+    model: SSD1306 128x64
+    reset_pin: GPIO21
+    address: 0x3C
+    update_interval: 1s
+    lambda: |-
+      it.print(0, 0, id(f_big), "Pump gateway");
+      if (id(last_rx_ms) == 0) it.print(0, 17, id(f_small), "waiting for node...");
+      else it.printf(0, 17, id(f_small), "%s %ds  %.0fdBm  %.1fdB", id(link).state ? "LoRa" : "LOST",
+                     (millis() - id(last_rx_ms)) / 1000, id(rx_rssi), id(rx_snr));
+      it.printf(0, 31, id(f_small), "Ask %s  Relay %s  %s", id(want_run) ? "RUN" : "stop",
+                id(node_relay).state ? "ON" : "off", id(run_signal).state ? "RUN" : "-");
+      it.printf(0, 45, id(f_small), "%s  %.1f L/min", id(starter_auto).state ? "AUTO" : "HAND/OFF",
+                isnan(id(flow).state) ? 0.0f : id(flow).state);

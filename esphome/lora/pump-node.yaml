@@ -1,0 +1,335 @@
+# Hamlet Pump – LoRa PUMP NODE (at the pump, no Wi-Fi)          DEMO / BENCH VERSION
+#
+# Heltec WiFi LoRa 32 V3 (ESP32-S3 + SX1262 + OLED), 868 MHz.
+# Talks only to the gateway (gateway.yaml) over encrypted LoRa; the gateway talks to Home Assistant.
+#
+#   OUT  GPIO5   RELAY RUN     (demo: the white LED on the board lights with it)
+#   OUT  GPIO4   RELAY RESET   (1 s pulse when Home Assistant presses Reset)
+#   IN   GPIO47  STARTER AUTO  dry contact to GND (demo: a jumper or push button to GND)
+#   IN   GPIO48  RUN SIGNAL    dry contact to GND (demo: a jumper or push button to GND)
+#   IN   GPIO7   FLOW pulses   water meter / flow sensor (demo: jumper GPIO6 -> GPIO7 for fake pulses)
+#   OUT  GPIO6   DEMO pulses   5 pulses/s while the relay is on – remove in the real one
+#
+# Safety on the node itself:
+#   – boots with the relay OFF
+#   – no word from the gateway for failsafe_minutes -> relay OFF (radio link or gateway down)
+#   – never runs longer than max_run_minutes in one go
+
+substitutions:
+  name: borehole-1-lora            # this node's name – the gateway's `pump_node` must match
+  friendly_name: Borehole 1
+  gateway: pump-gateway            # the gateway's name
+  failsafe_minutes: "10"           # 10 missed heartbeats (one a minute)
+  max_run_minutes: "360"
+  lora_frequency: "868100000"      # 868.1 MHz (SA / EU SRD band) – both boards the same
+  lora_power: "14"                 # dBm, 14 = 25 mW (SRD limit). Range test: start here
+  # demo flow: 5 pulses/s x 0.1 L = 30 L/min. Real meter: see ../README.md (e.g. "10", 50ms, 2min)
+  litres_per_pulse: "0.1"
+  flow_filter: 10ms
+  flow_timeout: 5s
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  comment: Hamlet Elektries LoRa pump node
+  project:
+    name: hamlet.pump-lora-node
+    version: "0.1.0"
+  on_boot:
+    priority: 600
+    then:
+      - output.turn_on: vext_off   # (inverted) powers the OLED
+      - switch.turn_off: pump_relay
+
+esp32:
+  board: heltec_wifi_lora_32_V3
+  variant: esp32s3
+  framework:
+    type: esp-idf
+
+logger:
+
+preferences:
+  flash_write_interval: 5min
+
+globals:
+  - id: water_total_l
+    type: float
+    restore_value: true
+    initial_value: "0"
+  - id: last_pulses
+    type: int
+    initial_value: "0"
+  - id: last_rx_ms                 # millis() of the last packet from the gateway
+    type: uint32_t
+    initial_value: "0"
+  - id: rx_rssi
+    type: float
+    initial_value: "NAN"
+  - id: rx_snr
+    type: float
+    initial_value: "NAN"
+  - id: link_ok
+    type: bool
+    initial_value: "false"
+  - id: run_hold                   # max-run limit hit: stay off until the gateway sends "stop"
+    type: bool
+    initial_value: "false"
+
+# ------------------------------------------------------------------ LoRa radio
+spi:
+  clk_pin: GPIO9
+  mosi_pin: GPIO10
+  miso_pin: GPIO11
+
+sx126x:
+  id: lora
+  hw_version: sx1262
+  cs_pin: GPIO8
+  rst_pin: GPIO12
+  busy_pin: GPIO13
+  dio1_pin: GPIO14
+  rf_switch: true
+  tcxo_voltage: 1_8V
+  tcxo_delay: 5ms
+  frequency: ${lora_frequency}
+  modulation: LORA
+  bandwidth: 125_0kHz
+  spreading_factor: 9              # good range; ~0.3 s per packet
+  coding_rate: CR_4_5
+  preamble_size: 8
+  sync_value: [0x14, 0x24]         # private network – both boards the same
+  crc_enable: true
+  pa_power: ${lora_power}
+  rx_start: true
+  on_packet:
+    then:
+      - lambda: |-
+          id(rx_rssi) = rssi;
+          id(rx_snr) = snr;
+
+packet_transport:
+  platform: sx126x
+  update_interval: 60s             # full status every minute, changes are sent straight away
+                                   # (868 MHz: keep each board under ~1 % airtime)
+  encryption:
+    key: !secret lora_key
+  rolling_code_enable: true        # a recorded packet can't be played back to start the pump
+  binary_sensors:
+    - starter_auto
+    - run_signal
+    - relay_state
+  sensors:
+    - flow
+    - water_total
+    - node_rssi
+  providers:
+    - name: ${gateway}
+      encryption:
+        key: !secret lora_key
+
+# ------------------------------------------------------------------ outputs
+output:
+  - platform: gpio
+    id: vext_off
+    pin:
+      number: GPIO36
+      inverted: true
+  - platform: gpio
+    id: reset_out
+    pin: GPIO4
+  - platform: gpio
+    id: demo_pulse_out
+    pin: GPIO6
+  - platform: gpio
+    id: board_led
+    pin: GPIO35
+
+switch:
+  - platform: gpio
+    id: pump_relay
+    pin: GPIO5
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      - output.turn_on: board_led
+      - script.execute: max_run
+    on_turn_off:
+      - output.turn_off: board_led
+      - script.stop: max_run
+
+# ------------------------------------------------------------------ inputs
+binary_sensor:
+  # commands from the gateway
+  - platform: packet_transport
+    id: cmd_run
+    provider: ${gateway}
+    remote_id: cmd_run
+    on_state:
+      - lambda: |-
+          id(last_rx_ms) = millis();
+          id(link_ok) = true;
+          if (!x) id(run_hold) = false;
+      - script.execute: link_watch
+      - script.execute: apply
+  - platform: packet_transport
+    id: cmd_reset
+    provider: ${gateway}
+    remote_id: cmd_reset
+    on_press:
+      - output.turn_on: reset_out
+      - delay: 1s
+      - output.turn_off: reset_out
+
+  # panel contacts (dry contacts to GND)
+  - platform: gpio
+    id: starter_auto
+    name: Starter AUTO
+    pin:
+      number: GPIO47
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on: 50ms
+      - delayed_off: 50ms
+  - platform: gpio
+    id: run_signal
+    name: Run signal
+    pin:
+      number: GPIO48
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on: 50ms
+      - delayed_off: 50ms
+  - platform: template
+    id: relay_state
+    name: Relay
+    lambda: return id(pump_relay).state;
+
+# ------------------------------------------------------------------ sensors
+sensor:
+  # heartbeat from the gateway: every one proves the link is up
+  - platform: packet_transport
+    id: gw_heartbeat
+    provider: ${gateway}
+    remote_id: heartbeat
+    internal: true
+    on_value:
+      - lambda: |-
+          id(last_rx_ms) = millis();
+          id(link_ok) = true;
+      - script.execute: link_watch
+      - script.execute: apply      # re-sync the relay with the gateway's command
+
+  - platform: pulse_meter
+    id: flow
+    name: Flow
+    unit_of_measurement: L/min
+    accuracy_decimals: 1
+    pin:
+      number: GPIO7
+      mode:
+        input: true
+        pullup: true
+    internal_filter: ${flow_filter}
+    internal_filter_mode: PULSE
+    timeout: ${flow_timeout}
+    filters:
+      - multiply: ${litres_per_pulse}
+      - throttle_average: 15s      # one averaged value per 15 s ...
+      - delta: 1.0                 # ... and only when it changed by 1 L/min – saves airtime
+    total:
+      id: flow_pulses
+      internal: true
+      on_value:
+        - lambda: |-
+            int n = (int) x;
+            if (n < id(last_pulses)) id(last_pulses) = 0;
+            id(water_total_l) += (n - id(last_pulses)) * ${litres_per_pulse};
+            id(last_pulses) = n;
+
+  - platform: template
+    id: water_total
+    name: Water total
+    unit_of_measurement: L
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: return id(water_total_l);
+
+  - platform: template
+    id: node_rssi                  # how well the node hears the gateway
+    name: Node RSSI
+    unit_of_measurement: dBm
+    accuracy_decimals: 0
+    update_interval: 120s
+    lambda: return id(rx_rssi);
+
+# ------------------------------------------------------------------ demo: fake meter pulses
+interval:
+  - interval: 100ms                # toggles every 100 ms = 5 pulses/s while the relay is on
+    then:
+      - lambda: |-
+          static bool level = false;
+          if (id(pump_relay).state) { level = !level; } else { level = false; }
+          if (level) id(demo_pulse_out).turn_on(); else id(demo_pulse_out).turn_off();
+
+# ------------------------------------------------------------------ safety
+script:
+  # relay = gateway's command, unless the link is down or the run limit has been hit
+  - id: apply
+    then:
+      - lambda: |-
+          bool want = id(cmd_run).has_state() && id(cmd_run).state && id(link_ok) && !id(run_hold);
+          if (want && !id(pump_relay).state) id(pump_relay).turn_on();
+          if (!want && id(pump_relay).state) id(pump_relay).turn_off();
+  - id: link_watch                 # restarted by every packet from the gateway
+    mode: restart
+    then:
+      - delay: !lambda "return ${failsafe_minutes} * 60 * 1000;"
+      - lambda: id(link_ok) = false;
+      - logger.log:
+          level: WARN
+          format: "No LoRa from the gateway for ${failsafe_minutes} min - pump stopped"
+      - script.execute: apply
+  - id: max_run
+    mode: restart
+    then:
+      - delay: !lambda "return ${max_run_minutes} * 60 * 1000;"
+      - lambda: id(run_hold) = true;
+      - logger.log:
+          level: WARN
+          format: "Pump ran ${max_run_minutes} min - stopped by the node's own limit"
+      - script.execute: apply
+
+# ------------------------------------------------------------------ OLED (range testing on the bench / in the field)
+i2c:
+  sda: GPIO17
+  scl: GPIO18
+  frequency: 400kHz
+
+font:
+  - file: "gfonts://Roboto"
+    id: f_small
+    size: 11
+  - file: "gfonts://Roboto@700"
+    id: f_big
+    size: 14
+
+display:
+  - platform: ssd1306_i2c
+    model: SSD1306 128x64
+    reset_pin: GPIO21
+    address: 0x3C
+    update_interval: 1s
+    lambda: |-
+      it.printf(0, 0, id(f_big), "${friendly_name}");
+      uint32_t ago = (millis() - id(last_rx_ms)) / 1000;
+      if (!id(link_ok)) it.print(0, 17, id(f_small), "LoRa: NO LINK");
+      else it.printf(0, 17, id(f_small), "LoRa %ds  %.0fdBm  %.1fdB", ago, id(rx_rssi), id(rx_snr));
+      it.printf(0, 31, id(f_small), "Relay %s  %s  %s", id(pump_relay).state ? "ON" : "off",
+                id(starter_auto).state ? "AUTO" : "HAND/OFF", id(run_signal).state ? "RUN" : "-");
+      it.printf(0, 45, id(f_small), "%.1f L/min  %.0f L", isnan(id(flow).state) ? 0.0f : id(flow).state, id(water_total_l));
