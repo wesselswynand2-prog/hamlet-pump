@@ -55,6 +55,44 @@ Both boards use the **same pins and the same panel wiring**. Home Assistant sees
 
 6. **Test:** work through the steps on the demo sheet (section 4).
 
+## Flash in the office, install on site
+
+You don't need the client's Home Assistant to build, flash or test the boards.
+
+**1. ESPHome on the office PC (one time).** Install Python 3.12, then in a terminal:
+```
+pip install esphome
+mkdir hamlet-sites && cd hamlet-sites
+esphome dashboard .
+```
+Open **http://localhost:6052**. It's the same ESPHome dashboard as in Home Assistant. The first build downloads the ESP32 tools (a few hundred MB) once.
+
+**2. One folder of files per site.** Copy `pump-node.yaml`, `gateway.yaml` and a `secrets.yaml` into the folder, and change the names in each file's `substitutions` (pump names, node name).
+- **`lora_key`:** use a new phrase **for every farm**, so two sites can never control each other's pumps.
+- **`api_key` and `ota_key`:** make them with `python -c "import secrets,base64;print(base64.b64encode(secrets.token_bytes(32)).decode())"`.
+- **Client's Wi-Fi:** if you know it, put it in. If not, put in the office Wi-Fi for testing; you set the client's on site in step 5.
+- **Keep the site's files together** with the project files, but **not on GitHub**, because the secrets are in them.
+
+**3. Flash over USB.** Plug in each board, then in the dashboard go to **Install → Plug into the computer running ESPHome Dashboard** and pick the COM port.
+- **No COM port shows:** install the CP210x or CH340 USB driver for the DevKit.
+- **From the command line instead:** `esphome run gateway.yaml` and `esphome run pump-node.yaml`.
+
+**4. Test in the office, without Home Assistant.** Open the gateway's web page (user `admin`, password `web_password`):
+- With the office Wi-Fi in the secrets, go to **http://pump-gateway.local**.
+- Otherwise the gateway opens its hotspot **"pump-gateway setup"** after about a minute. Connect your phone to it (password `ap_password`) and go to **http://192.168.4.1**.
+
+The page shows **both pumps**: switches, starter AUTO, run signal, flow, water total, LoRa link and RSSI. Work through the demo test steps there. `esphome logs gateway.yaml` over USB shows every LoRa packet.
+
+**5. On site.**
+1. Fit the antennas, then power up both boards.
+2. If the gateway can't find a known Wi-Fi, it opens **"pump-gateway setup"**. Connect your phone, and the page that pops up (or http://192.168.4.1) lets you **pick the client's Wi-Fi and enter its password**. The gateway saves it and joins.
+3. In Home Assistant, go to **Settings → Devices & services**. **ESPHome: Pump gateway** is discovered. Click **Configure** and enter the site's **`api_key`**.
+4. Add Hamlet Pump twice and map the entities (see Install, step 5).
+
+**6. Later updates.**
+- **Gateway:** copy the site's YAML files and secrets into the **ESPHome add-on on the client's Home Assistant**, so it updates over Wi-Fi from there. Or update it from the office dashboard when you're on the same network.
+- **Pump node:** it has no Wi-Fi, so it needs **USB**. Take a laptop to the pump, or bring the node back to the office.
+
 ## Range
 
 There's no screen, so watch **Gateway hears Borehole 1** (dBm) and **Borehole 1 LoRa SNR** in Home Assistant on your phone while someone carries the node, on a power bank, further away. The node's blue LED blinks fast when it has lost the gateway.

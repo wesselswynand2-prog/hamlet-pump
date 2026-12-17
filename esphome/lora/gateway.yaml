@@ -81,6 +81,15 @@ wifi:
 
 captive_portal:
 
+# Built-in web page: test both pumps without Home Assistant (office bench, or on site).
+#   On the site Wi-Fi: http://pump-gateway.local   ·   On its own hotspot: http://192.168.4.1
+web_server:
+  port: 80
+  version: 3
+  auth:
+    username: admin
+    password: !secret web_password
+
 status_led:
   pin: GPIO2
 
