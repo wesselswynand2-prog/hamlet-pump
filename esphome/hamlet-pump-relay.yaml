@@ -4,6 +4,7 @@
 #   Relay 2  RESET       – 1 s pulse: VFD fault reset (a multi-function input set to "reset"), or spare
 #   Input 1  STARTER AUTO – the Hand-Off-Auto selector is in AUTO (aux contact on the selector)
 #   Input 2  RUN SIGNAL   – the pump really runs: contactor aux contact (NO) or the VFD's "running" relay
+#   Input 3  FLOW PULSES  – water meter pulse output (reed) or a hall-effect flow sensor (YF-S201 etc.)
 #
 # Inputs go through an optocoupler module (PC817, 24 V DC or 230 V AC type), so no panel voltage reaches
 # the ESP32. Each opto output pulls its GPIO to GND when its input is energised.
@@ -13,6 +14,8 @@
 #   Pump switch           -> switch.<name>_pump
 #   Pump running signal   -> binary_sensor.<name>_run_signal
 #   Starter in AUTO       -> binary_sensor.<name>_starter_auto
+#   Flow (L/min)          -> sensor.<name>_flow
+#   Water meter total     -> sensor.<name>_water_total
 #
 # https://github.com/wesselswynand2-prog/hamlet-pump/tree/main/esphome
 
@@ -27,8 +30,17 @@ substitutions:
   relay_reset_pin: GPIO27
   input_auto_pin: GPIO32
   input_run_pin: GPIO33
+  flow_pin: GPIO25
   led_pin: GPIO2
   relays_active_low: "true"        # most blue 5 V relay modules switch on with LOW. Solid-state / other modules: "false"
+  # Flow pulses – pick the line pair for the sensor that's fitted:
+  #   water meter, reed contact 10 L/pulse:   litres_per_pulse "10"      flow_filter 50ms   flow_timeout 2min
+  #   water meter, reed contact 1 L/pulse:    litres_per_pulse "1"       flow_filter 20ms   flow_timeout 1min
+  #   YF-S201 (1/2"), ~450 pulses per litre:  litres_per_pulse "0.00222" flow_filter 1ms    flow_timeout 5s
+  #   YF-DN50 (2"),   ~12 pulses per litre:   litres_per_pulse "0.0833"  flow_filter 2ms    flow_timeout 10s
+  litres_per_pulse: "10"
+  flow_filter: 50ms                # ignores contact bounce – must be shorter than the gap between pulses at full flow
+  flow_timeout: 2min               # no pulse for this long = flow 0
 
 esphome:
   name: ${name}
@@ -36,7 +48,7 @@ esphome:
   comment: Hamlet Elektries pump relay board
   project:
     name: hamlet.pump-relay
-    version: "1.0.0"
+    version: "1.1.0"
   on_boot:
     priority: -100
     then:
@@ -48,6 +60,19 @@ esp32:
     type: esp-idf
 
 logger:
+
+preferences:
+  flash_write_interval: 5min       # water total saved every 5 min (easy on the flash)
+
+globals:
+  - id: water_total_l              # litres – kept through reboots and power cuts
+    type: float
+    restore_value: true
+    initial_value: "0"
+  - id: last_pulses                # pulses since boot at the last count
+    type: int
+    restore_value: false
+    initial_value: "0"
 
 api:
   encryption:
@@ -156,6 +181,46 @@ binary_sensor:
 
 # ------------------------------------------------------------------ diagnostics
 sensor:
+  # Water: pulses -> L/min, and a running total in litres
+  - platform: pulse_meter
+    id: flow
+    name: Flow
+    icon: mdi:waves-arrow-right
+    unit_of_measurement: L/min
+    device_class: volume_flow_rate
+    state_class: measurement
+    accuracy_decimals: 1
+    pin:
+      number: ${flow_pin}
+      mode:
+        input: true
+        pullup: true
+    internal_filter: ${flow_filter}
+    internal_filter_mode: PULSE
+    timeout: ${flow_timeout}
+    filters:
+      - multiply: ${litres_per_pulse}   # pulses/min x litres/pulse = L/min
+    total:
+      id: flow_pulses
+      internal: true
+      on_value:
+        - lambda: |-
+            int n = (int) x;
+            if (n < id(last_pulses)) id(last_pulses) = 0;      // counter restarted
+            id(water_total_l) += (n - id(last_pulses)) * ${litres_per_pulse};
+            id(last_pulses) = n;
+
+  - platform: template
+    id: water_total
+    name: Water total
+    icon: mdi:water
+    unit_of_measurement: L
+    device_class: water
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(water_total_l);
+
   - platform: wifi_signal
     name: Wi-Fi signal
     update_interval: 60s
@@ -163,6 +228,22 @@ sensor:
   - platform: uptime
     name: Uptime
     entity_category: diagnostic
+
+number:
+  # Make the total match the mechanical meter's dial (e.g. after fitting the board to an existing meter)
+  - platform: template
+    name: Set water total
+    icon: mdi:counter
+    entity_category: config
+    unit_of_measurement: L
+    mode: box
+    min_value: 0
+    max_value: 100000000
+    step: 1
+    lambda: return id(water_total_l);
+    set_action:
+      - lambda: id(water_total_l) = x;
+      - component.update: water_total
 
 text_sensor:
   - platform: version

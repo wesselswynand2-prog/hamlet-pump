@@ -82,7 +82,7 @@ a(f'<rect width="{W}" height="{H}" fill="#fafafa"/>')
 a(f'<rect x="0" y="0" width="{W}" height="58" fill="#111"/>')
 text(28, 37, "HAMLET", 24, 800, color="#fff")
 text(126, 37, "elektries", 18, 300, color="#fff")
-text(W / 2 + 60, 37, "Pump relay board – ESP32 + 2 relays + 2 isolated inputs", 20, 500, "middle", "#fff")
+text(W / 2 + 60, 37, "Pump relay board – ESP32 + 2 relays + 2 isolated inputs + flow", 20, 500, "middle", "#fff")
 text(W - 28, 37, "firmware: esphome/hamlet-pump-relay.yaml", 12, 400, "end", "#bbb")
 
 # ---------------------------------------------------------------- the board
@@ -104,6 +104,21 @@ for lab, y in pins:
 pin(280, 220, "VIN", "l"); pin(280, 252, "GND", "l")
 wire([(214, 220), (276, 220)], RED); wire([(214, 252), (276, 252)], BLK)
 text(380, 516, "on-board blue LED = status", 10.5, 400, "middle", "#777", True)
+
+# Flow pulse input (water meter reed contact or hall-effect flow sensor)
+TEAL = "#00897b"
+box(40, 330, 185, 200, "Water meter /", "flow sensor", fill="#e9f7f5")
+text(52, 396, "reed (meter):", 11, 600, color="#333"); text(52, 411, "SIG + GND", 11, 400, color="#555")
+text(52, 436, "hall (YF-S201):", 11, 600, color="#333"); text(52, 451, "SIG, +5V, GND", 11, 400, color="#555")
+for lab, y in [("SIG", 362), ("+5V", 412), ("GND", 462)]:
+    term(225, y, lab, TEAL, "left")
+pin(280, 362, "GPIO25", "l")
+wire([(232, 362), (276, 362)], TEAL)
+wire([(250, 220), (250, 412), (232, 412)], RED); dot(250, 220, RED)
+wire([(262, 252), (262, 462), (232, 462)], BLK); dot(262, 252, BLK)
+text(132, 490, "reed: 10 kΩ to 3V3 + 100 nF", 10.5, 500, "middle", TEAL)
+text(132, 506, "hall at 5 V: 10k / 20k divider", 10.5, 500, "middle", TEAL)
+text(132, 521, "on SIG (keep 3.3 V max)", 10.5, 400, "middle", "#666")
 
 # Relay module
 box(575, 130, 170, 230, "2-ch relay module", "5 V coils, opto inputs\n(SRD-05VDC, 10 A)", fill="#fff7ee")
@@ -133,9 +148,8 @@ text(660, 610, "OUT pulls GPIO to GND when IN is live", 10.5, 400, "middle", "#7
 
 # legend
 lx, ly = 40, 560
-for i, (c, lab) in enumerate([(RED, "+5 V"), (BLK, "GND"), (ORG, "3.3 V"), (BLU, "relay 1 – RUN"), (PUR, "relay 2 – RESET"), (GRN, "inputs")]):
-    x = lx + (i % 3) * 140
-    y = ly + (i // 3) * 22
+for c, lab, x, y in [(RED, "+5 V", 40, ly), (BLK, "GND", 152, ly), (ORG, "3.3 V", 264, ly), ("#00897b", "flow pulses", 376, ly),
+                     (BLU, "relay 1 – RUN", 40, ly + 22), (PUR, "relay 2 – RESET", 200, ly + 22), (GRN, "inputs", 376, ly + 22)]:
     wire([(x, y), (x + 26, y)], c, 3)
     text(x + 34, y + 4, lab, 12)
 text(40, 618, "Keep 230 V wiring on the right-hand terminals only – nothing above 5 V reaches the ESP32.", 11.5, 500, color="#a33")
@@ -254,8 +268,9 @@ for line in [
     "  – starts with the relay OFF after a power cut; Hamlet Pump decides within seconds",
     "  – no Home Assistant for 10 min while running → relay off (failsafe_minutes)",
     "  – never runs longer than 6 h in one go (max_run_minutes)",
-    "In Home Assistant → Hamlet Pump → Configure: Pump switch = switch.<name>_pump,",
-    "  Pump running signal = binary_sensor.<name>_run_signal, Starter on AUTO = binary_sensor.<name>_starter_auto",
+    "Hamlet Pump → Configure: Pump switch = switch.<name>_pump · Pump running signal =",
+    "  binary_sensor.<name>_run_signal · Starter on AUTO = binary_sensor.<name>_starter_auto",
+    "  Flow = sensor.<name>_flow · Water meter total = sensor.<name>_water_total",
 ]:
     text(40, y, line, 11.5, 600 if line.endswith(":") else 400, color="#333")
     y += 18
@@ -269,9 +284,10 @@ for i, line in enumerate([
     "3. Trip the overload (or open the isolator) and press Run → after 20 s “Pump didn't start”.",
     "4. Selector to HAND → pump runs, page shows “In HAND” and sends one alert.",
     "5. Unplug the Wi-Fi router while it runs → the relay drops out after 10 min.",
-    "6. Installer settings → Learn from this run (with a power / current sensor).",
+    "6. Open a tap / run the pump → Flow shows L/min, Water total counts up. Set it to the meter dial.",
+    "7. Installer settings → Learn from this run (with a power / current sensor).",
 ]):
-    text(801, 882 + i * 24, line, 12.5)
+    text(801, 878 + i * 22, line, 12.5)
 a("</svg>")
 
 Path(__file__).with_name("wiring.svg").write_text("\n".join(out), encoding="utf-8")

@@ -1,6 +1,6 @@
 # Hamlet Pump relay board (ESP32)
 
-An ESP32 with **2 relays** and **2 isolated inputs** that sits in the pump panel and lets Hamlet Pump run the pump:
+An ESP32 with **2 relays**, **2 isolated inputs** and a **water-flow pulse input**. It sits in the pump panel and lets Hamlet Pump run the pump:
 
 | | Wired to | In Home Assistant | Map it in Hamlet Pump as |
 |---|---|---|---|
@@ -8,6 +8,8 @@ An ESP32 with **2 relays** and **2 isolated inputs** that sits in the pump panel
 | **Relay 2 – RESET** | VFD multi-function input set to *Reset* (1 s pulse) · or spare | `button.<name>_reset_pulse` | – |
 | **Input 1 – STARTER AUTO** | Selector switch: an extra NO contact block that closes on AUTO | `binary_sensor.<name>_starter_auto` | **Starter selector on AUTO** |
 | **Input 2 – RUN SIGNAL** | Contactor aux **13-14** · or VFD running relay (RA/RC) | `binary_sensor.<name>_run_signal` | **Pump running signal** |
+| **Flow pulses (GPIO25)** | Water meter pulse output (reed) · or hall-effect flow sensor | `sensor.<name>_flow` (L/min) | **Flow** |
+| | | `sensor.<name>_water_total` (L) | **Water meter total** |
 
 ![Wiring](wiring.png)
 
@@ -18,6 +20,24 @@ An ESP32 with **2 relays** and **2 isolated inputs** that sits in the pump panel
 - **Running without a start:** there's a run signal, but the relay is off, for 60 s. That usually means a stuck contactor or wiring that bypasses the relay, and the app sends an alert.
 
 Change the times under Pumps page → Installer settings → General.
+
+## Water flow (pulse input)
+
+Pick the meter in the YAML's `substitutions`:
+
+| Sensor | `litres_per_pulse` | `flow_filter` | `flow_timeout` | Wiring |
+|---|---|---|---|---|
+| Water meter, reed contact, 10 L/pulse | `"10"` | `50ms` | `2min` | 2 wires: SIG + GND |
+| Water meter, reed contact, 1 L/pulse | `"1"` | `20ms` | `1min` | 2 wires: SIG + GND |
+| YF-S201 (½"), about 450 pulses per litre | `"0.00222"` | `1ms` | `5s` | SIG, +5V, GND |
+| YF-DN50 (2"), about 12 pulses per litre | `"0.0833"` | `2ms` | `10s` | SIG, +5V, GND |
+
+- **Reed contact on a long cable:** fit a 10 kΩ resistor from SIG to 3.3 V and a 100 nF capacitor from SIG to GND at the board. Use shielded cable and earth the screen at the board end only.
+- **Hall sensor powered at 5 V:** put a 10 kΩ / 20 kΩ divider on SIG so the GPIO never sees more than 3.3 V.
+- **Flow** goes to 0 when no pulse arrives within `flow_timeout`. With a 10 L/pulse meter, a trickle under about 5 L/min reads 0, but it still adds to the total.
+- **Water total** in litres counts up and survives reboots and power cuts. It's saved every 5 minutes, so a power cut can lose up to 5 minutes of counting. Use the board's **Set water total** box to make it match the meter dial.
+- **Hamlet Pump** uses the total for *Water today* and the 14-day chart, and uses Flow on the page and the card. The Home Assistant Energy dashboard can also use the total as a water meter.
+- **Calibrating a hall sensor:** fill a bucket of known size, compare it with the total and adjust `litres_per_pulse`. These sensors vary by about ±10 %.
 
 ## Safety on the board itself
 
@@ -33,6 +53,7 @@ These work even when Home Assistant or the Wi-Fi is down:
 - ESP32 DevKit V1 (30- or 38-pin)
 - 2-channel 5 V relay module with optocouplers (SRD-05VDC-SL-C). Use it only to switch control circuits (coils, VFD inputs), never the motor.
 - 2-channel PC817 opto input module. Use the **230 V AC** type for starter contacts and the **24 V DC** type for VFD terminals.
+- Water meter with a pulse output (reed), or a hall flow sensor (YF-S201 / YF-DN50), plus a 10 kΩ resistor and a 100 nF capacitor
 - 5 V supply: HLK-PM05 or Mean Well IRM-05-5, on a 2 A fuse from the control supply
 - A DIN-rail enclosure
 
@@ -45,7 +66,7 @@ The pins are set in the YAML's `substitutions`. If your relay module switches on
 3. Click **Edit**, replace everything with [`hamlet-pump-relay.yaml`](hamlet-pump-relay.yaml), and change the `substitutions` (name, friendly name, times).
 4. Open **Secrets** in the ESPHome dashboard and add the keys from [`secrets.yaml.example`](secrets.yaml.example): the site's Wi-Fi, a fallback hotspot password, `api_key` (the key from step 2) and `ota_key`.
 5. Click **Install**. Choose **Plug into this computer** for the first install (USB cable to the ESP32); after that, updates go over Wi-Fi.
-6. Home Assistant finds the board, so click **Configure** to add it. Then go to Hamlet Pump → **Configure** and map the three entities as in the table.
+6. Home Assistant finds the board, so click **Configure** to add it. Then go to Hamlet Pump → **Configure** and map the entities as in the table.
 7. Test it with section 4 of the wiring sheet.
 
 **No Wi-Fi at the pump?** The board opens its own hotspot, called `<name> setup`. Connect a phone to it and pick the site's network.

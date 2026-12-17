@@ -54,7 +54,7 @@ Everything except the pump switch is optional – map what the installation has.
 
 ## ESP32 relay board
 
-No Shelly in the panel? The [Hamlet relay board](esphome/README.md) is an ESP32 with 2 relays (run, VFD reset) and 2 isolated inputs (starter on AUTO, run signal), running ESPHome. It has its own failsafe that stops the pump if Home Assistant disappears. It includes a wiring sheet for DOL starters and VFDs.
+No Shelly in the panel? The [Hamlet relay board](esphome/README.md) is an ESP32 with 2 relays (run, VFD reset), 2 isolated inputs (starter on AUTO, run signal) and a water-flow pulse input (water meter or flow sensor → L/min and a litre total), running ESPHome. It has its own failsafe that stops the pump if Home Assistant disappears. It includes a wiring sheet for DOL starters and VFDs.
 
 ## Set up protection (Installer settings)
 
