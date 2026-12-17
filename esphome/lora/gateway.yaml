@@ -1,36 +1,55 @@
-# Hamlet Pump – LoRa GATEWAY (at the house, on Wi-Fi)            DEMO / BENCH VERSION
+# Hamlet Pump – LoRa GATEWAY with its OWN PUMP (at the house, on Wi-Fi)        DEMO / BENCH VERSION
 #
 # ESP32 DevKit V1 + Ai-Thinker Ra-02 LoRa module (SX1278), 433 MHz.
-# Talks to the pump node (pump-node.yaml) over encrypted LoRa and to Home Assistant over Wi-Fi.
+# Two jobs on one board:
+#   1. a full pump controller for the pump here (same as the Wi-Fi relay board: relays, starter AUTO, run signal, flow)
+#   2. the LoRa link to the pump node far away (pump-node.yaml), which has no Wi-Fi
+# Home Assistant sees TWO pumps on this one device.
 #
-# In Home Assistant → Hamlet Pump → Configure, map:
-#   Pump switch          -> switch.pump_gateway_pump
-#   Pump running signal  -> binary_sensor.pump_gateway_run_signal
-#   Starter on AUTO      -> binary_sensor.pump_gateway_starter_auto
-#   Flow                 -> sensor.pump_gateway_flow
-#   Water meter total    -> sensor.pump_gateway_water_total
+# Same pins as the pump node and the Wi-Fi relay board:
+#   OUT  GPIO26  RELAY RUN       OUT  GPIO27  RELAY RESET
+#   IN   GPIO32  STARTER AUTO    IN   GPIO33  RUN SIGNAL      (dry contacts to GND)
+#   IN   GPIO25  FLOW pulses     OUT  GPIO13  DEMO pulses (jumper to GPIO25 – remove in the real one)
+#   LoRa Ra-02 on GPIO18/19/23 (SPI), GPIO5 (NSS), GPIO14 (RST), GPIO4 (DIO0)
+#   GPIO2  blue LED: blinks while Wi-Fi / Home Assistant is not connected
 #
-# The Pump switch shows what the RELAY at the pump really does (feedback over LoRa), not just what was asked.
+# Hamlet Pump – add it twice (two pumps), mapping:
+#                      HOUSE PUMP (this board)                              BOREHOLE 1 (over LoRa)
+#   Pump switch        switch.pump_gateway_house_pump                       switch.pump_gateway_borehole_1
+#   Running signal     binary_sensor.pump_gateway_house_pump_run_signal     binary_sensor.pump_gateway_borehole_1_run_signal
+#   Starter on AUTO    binary_sensor.pump_gateway_house_pump_starter_auto   binary_sensor.pump_gateway_borehole_1_starter_auto
+#   Flow               sensor.pump_gateway_house_pump_flow                  sensor.pump_gateway_borehole_1_flow
+#   Water meter total  sensor.pump_gateway_house_pump_water_total           sensor.pump_gateway_borehole_1_water_total
+# (the names follow local_pump / remote_pump below)
 
 substitutions:
   name: pump-gateway
   friendly_name: Pump gateway
-  pump_node: borehole-1-lora       # the pump node's name
-  failsafe_minutes: "10"           # no Home Assistant for this long -> tell the pump to stop
+  local_pump: House pump           # the pump wired to THIS board
+  remote_pump: Borehole 1          # the pump at the LoRa node
+  pump_node: borehole-1-lora       # the pump node's name (its `name:`)
+  failsafe_minutes: "10"           # no Home Assistant for this long -> stop BOTH pumps
+  max_run_minutes: "360"           # local pump: never longer than this in one go
   link_timeout_s: "300"            # no packet from the node for this long -> "LoRa link" off (5 missed updates)
   lora_frequency: "433175000"
   lora_power: "10"
+  relays_active_low: "true"        # blue 5 V relay modules switch on with LOW (demo LEDs only: "false")
+  # local flow – demo: 5 pulses/s x 0.1 L = 30 L/min. Real meter: see ../README.md
+  litres_per_pulse: "0.1"
+  flow_filter: 10ms
+  flow_timeout: 5s
 
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
-  comment: Hamlet Elektries LoRa pump gateway
+  comment: Hamlet Elektries pump controller + LoRa gateway
   project:
     name: hamlet.pump-lora-gateway
-    version: "0.1.0"
+    version: "0.2.0"
   on_boot:
-    priority: 600
+    priority: -100
     then:
+      - switch.turn_off: pump_relay  # never start by itself after a power cut
 
 esp32:
   board: esp32dev
@@ -62,11 +81,23 @@ wifi:
 
 captive_portal:
 
-status_led:                        # blue LED on the DevKit: blinks while Wi-Fi / Home Assistant is not connected
+status_led:
   pin: GPIO2
 
+preferences:
+  flash_write_interval: 5min
+
 globals:
-  - id: want_run                   # what Home Assistant asked for
+  # local pump
+  - id: water_total_l
+    type: float
+    restore_value: true
+    initial_value: "0"
+  - id: last_pulses
+    type: int
+    initial_value: "0"
+  # remote pump (what Home Assistant asked for)
+  - id: want_run
     type: bool
     initial_value: "false"
   - id: want_reset
@@ -85,10 +116,8 @@ globals:
     type: float
     initial_value: "NAN"
 
-# ------------------------------------------------------------------ LoRa radio: Ai-Thinker Ra-02 (SX1278, 433 MHz)
-#   Ra-02 breakout  ->  ESP32 DevKit
-#   3.3V -> 3V3   GND -> GND   SCK -> GPIO18   MISO -> GPIO19   MOSI -> GPIO23
-#   NSS  -> GPIO5   RST -> GPIO14   DIO0 -> GPIO4        (3.3 V only – never 5 V)
+# ================================================================== LoRa radio: Ai-Thinker Ra-02 (SX1278, 433 MHz)
+#   Ra-02 -> DevKit: 3.3V->3V3  GND->GND  SCK->GPIO18  MISO->GPIO19  MOSI->GPIO23  NSS->GPIO5  RST->GPIO14  DIO0->GPIO4
 spi:
   clk_pin: GPIO18
   mosi_pin: GPIO23
@@ -99,15 +128,15 @@ sx127x:
   cs_pin: GPIO5
   rst_pin: GPIO14
   dio0_pin: GPIO4
-  pa_pin: BOOST                    # the Ra-02's antenna is on PA_BOOST
+  pa_pin: BOOST
   pa_power: ${lora_power}
   frequency: ${lora_frequency}
   modulation: LORA
   bandwidth: 125_0kHz
-  spreading_factor: 9              # good range; ~0.3 s per packet
+  spreading_factor: 9
   coding_rate: CR_4_5
   preamble_size: 8
-  sync_value: [0x12]               # private network – both boards the same
+  sync_value: [0x12]
   crc_enable: true
   rx_start: true
   on_packet:
@@ -132,9 +161,93 @@ packet_transport:
       encryption:
         key: !secret lora_key
 
-# ------------------------------------------------------------------ to the node
-# (template binary sensors follow their lambda continuously; a change is sent over LoRa straight away)
+# ================================================================== outputs
+output:
+  - platform: gpio
+    id: reset_out
+    pin:
+      number: GPIO27
+      inverted: ${relays_active_low}
+  - platform: gpio
+    id: demo_pulse_out
+    pin: GPIO13
+
+switch:
+  # ---------------- LOCAL pump: the relay on this board
+  - platform: gpio
+    id: pump_relay
+    name: ${local_pump}
+    icon: mdi:pump
+    pin:
+      number: GPIO26
+      inverted: ${relays_active_low}
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      - script.execute: max_run
+    on_turn_off:
+      - script.stop: max_run
+
+  # ---------------- REMOTE pump: shows the node's REAL relay state (feedback over LoRa)
+  - platform: template
+    id: remote_switch
+    name: ${remote_pump}
+    icon: mdi:pump
+    lambda: return id(node_relay).state;
+    turn_on_action:
+      - lambda: id(want_run) = true;
+    turn_off_action:
+      - lambda: id(want_run) = false;
+
+button:
+  - platform: template
+    name: ${local_pump} reset pulse
+    icon: mdi:restart-alert
+    on_press:
+      - output.turn_on: reset_out
+      - delay: 1s
+      - output.turn_off: reset_out
+  - platform: template
+    name: ${remote_pump} reset pulse
+    icon: mdi:restart-alert
+    on_press:
+      - lambda: id(want_reset) = true;
+      - delay: 3s
+      - lambda: id(want_reset) = false;
+  - platform: restart
+    name: Restart gateway
+    entity_category: diagnostic
+
+# ================================================================== binary sensors
 binary_sensor:
+  # ---------------- LOCAL pump inputs (dry contacts to GND)
+  - platform: gpio
+    id: starter_auto
+    name: ${local_pump} starter AUTO
+    icon: mdi:auto-mode
+    pin:
+      number: GPIO32
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on: 50ms
+      - delayed_off: 50ms
+  - platform: gpio
+    id: run_signal
+    name: ${local_pump} run signal
+    device_class: running
+    pin:
+      number: GPIO33
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on: 50ms
+      - delayed_off: 50ms
+
+  # ---------------- to the node (template binary sensors follow their lambda; changes go out straight away)
   - platform: template
     id: cmd_run
     internal: true
@@ -144,7 +257,7 @@ binary_sensor:
     internal: true
     lambda: return id(want_reset);
 
-  # ---------------------------------------------------------------- from the node (shown in Home Assistant)
+  # ---------------- REMOTE pump, from the node
   - platform: packet_transport
     id: node_relay
     provider: ${pump_node}
@@ -153,8 +266,8 @@ binary_sensor:
     on_state:
       - lambda: id(last_rx_ms) = millis();
   - platform: packet_transport
-    id: starter_auto
-    name: Starter AUTO
+    id: remote_starter_auto
+    name: ${remote_pump} starter AUTO
     internal: false
     icon: mdi:auto-mode
     provider: ${pump_node}
@@ -162,18 +275,17 @@ binary_sensor:
     on_state:
       - lambda: id(last_rx_ms) = millis();
   - platform: packet_transport
-    id: run_signal
-    name: Run signal
+    id: remote_run_signal
+    name: ${remote_pump} run signal
     internal: false
     device_class: running
     provider: ${pump_node}
     remote_id: run_signal
     on_state:
       - lambda: id(last_rx_ms) = millis();
-
   - platform: template
     id: link
-    name: LoRa link
+    name: ${remote_pump} LoRa link
     device_class: connectivity
     lambda: |-
       return id(last_rx_ms) != 0 && (millis() - id(last_rx_ms)) < ${link_timeout_s} * 1000UL;
@@ -181,7 +293,48 @@ binary_sensor:
   - platform: status
     name: Connected
 
+# ================================================================== sensors
 sensor:
+  # ---------------- LOCAL pump flow + water total
+  - platform: pulse_meter
+    id: flow
+    name: ${local_pump} flow
+    icon: mdi:waves-arrow-right
+    unit_of_measurement: L/min
+    device_class: volume_flow_rate
+    state_class: measurement
+    accuracy_decimals: 1
+    pin:
+      number: GPIO25
+      mode:
+        input: true
+        pullup: true
+    internal_filter: ${flow_filter}
+    internal_filter_mode: PULSE
+    timeout: ${flow_timeout}
+    filters:
+      - multiply: ${litres_per_pulse}
+    total:
+      id: flow_pulses
+      internal: true
+      on_value:
+        - lambda: |-
+            int n = (int) x;
+            if (n < id(last_pulses)) id(last_pulses) = 0;
+            id(water_total_l) += (n - id(last_pulses)) * ${litres_per_pulse};
+            id(last_pulses) = n;
+  - platform: template
+    id: water_total
+    name: ${local_pump} water total
+    icon: mdi:water
+    unit_of_measurement: L
+    device_class: water
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(water_total_l);
+
+  # ---------------- heartbeat to the node
   - platform: template
     id: heartbeat
     internal: true
@@ -190,9 +343,10 @@ sensor:
       id(hb) = (id(hb) + 1) % 1000;
       return id(hb);
 
+  # ---------------- REMOTE pump, from the node
   - platform: packet_transport
-    id: flow
-    name: Flow
+    id: remote_flow
+    name: ${remote_pump} flow
     internal: false
     icon: mdi:waves-arrow-right
     unit_of_measurement: L/min
@@ -204,8 +358,8 @@ sensor:
     on_value:
       - lambda: id(last_rx_ms) = millis();
   - platform: packet_transport
-    id: water_total
-    name: Water total
+    id: remote_water_total
+    name: ${remote_pump} water total
     internal: false
     icon: mdi:water
     unit_of_measurement: L
@@ -218,7 +372,7 @@ sensor:
       - lambda: id(last_rx_ms) = millis();
   - platform: packet_transport
     id: node_rssi
-    name: Node hears gateway
+    name: ${remote_pump} hears gateway
     internal: false
     unit_of_measurement: dBm
     device_class: signal_strength
@@ -227,22 +381,21 @@ sensor:
     remote_id: node_rssi
     on_value:
       - lambda: id(last_rx_ms) = millis();
-
   - platform: template
-    name: Gateway hears node
+    name: Gateway hears ${remote_pump}
     unit_of_measurement: dBm
     device_class: signal_strength
     entity_category: diagnostic
     update_interval: 30s
     lambda: return id(rx_rssi);
   - platform: template
-    name: LoRa SNR
+    name: ${remote_pump} LoRa SNR
     unit_of_measurement: dB
     entity_category: diagnostic
     update_interval: 30s
     lambda: return id(rx_snr);
   - platform: template
-    name: Last heard
+    name: ${remote_pump} last heard
     unit_of_measurement: s
     icon: mdi:timer-sand
     entity_category: diagnostic
@@ -250,37 +403,43 @@ sensor:
     lambda: |-
       if (id(last_rx_ms) == 0) return NAN;
       return (millis() - id(last_rx_ms)) / 1000;
+
   - platform: wifi_signal
     name: Wi-Fi signal
     entity_category: diagnostic
     update_interval: 60s
-
-# ------------------------------------------------------------------ Home Assistant controls
-switch:
-  - platform: template
-    id: pump
-    name: Pump
-    icon: mdi:pump
-    lambda: return id(node_relay).state;   # real relay state from the node
-    turn_on_action:
-      - lambda: id(want_run) = true;
-    turn_off_action:
-      - lambda: id(want_run) = false;
-
-button:
-  - platform: template
-    name: Reset pulse
-    icon: mdi:restart-alert
-    on_press:
-      - lambda: id(want_reset) = true;
-      - delay: 3s
-      - lambda: id(want_reset) = false;
-  - platform: restart
-    name: Restart gateway
+  - platform: uptime
+    name: Uptime
     entity_category: diagnostic
 
+number:
+  - platform: template
+    name: ${local_pump} set water total
+    icon: mdi:counter
+    entity_category: config
+    unit_of_measurement: L
+    mode: box
+    min_value: 0
+    max_value: 100000000
+    step: 1
+    lambda: return id(water_total_l);
+    set_action:
+      - lambda: id(water_total_l) = x;
+      - component.update: water_total
+
+# ================================================================== demo pulses (local pump)
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          static bool level = false;
+          if (id(pump_relay).state) { level = !level; } else { level = false; }
+          if (level) id(demo_pulse_out).turn_on(); else id(demo_pulse_out).turn_off();
+
+# ================================================================== safety
 script:
-  - id: failsafe                   # Home Assistant gone: give it a while, then stop the pump
+  # Home Assistant gone: give it a while (Wi-Fi blips, HA restarts), then stop BOTH pumps
+  - id: failsafe
     mode: restart
     then:
       - delay: !lambda "return ${failsafe_minutes} * 60 * 1000;"
@@ -289,4 +448,17 @@ script:
             not:
               api.connected:
           then:
+            - logger.log:
+                level: WARN
+                format: "No Home Assistant for ${failsafe_minutes} min - both pumps stopped (failsafe)"
+            - switch.turn_off: pump_relay
             - lambda: id(want_run) = false;
+  # local pump: hard limit on one run
+  - id: max_run
+    mode: restart
+    then:
+      - delay: !lambda "return ${max_run_minutes} * 60 * 1000;"
+      - logger.log:
+          level: WARN
+          format: "${local_pump} ran ${max_run_minutes} min - stopped by the board's own limit"
+      - switch.turn_off: pump_relay

@@ -60,13 +60,13 @@ a(f'<rect width="{W}" height="{H}" fill="#fafafa"/>')
 a(f'<rect x="0" y="0" width="{W}" height="58" fill="#111"/>')
 text(28, 37, "HAMLET", 24, 800, color="#fff")
 text(126, 37, "elektries", 18, 300, color="#fff")
-text(W / 2 + 60, 37, "LoRa pump board – DEMO on the bench · ESP32 DevKit + Ra-02 (no Wi-Fi at the pump)", 20, 500, "middle", "#fff")
+text(W / 2 + 60, 37, "LoRa pump board – DEMO on the bench · ESP32 DevKit + Ra-02 (Wi-Fi at one end only)", 20, 500, "middle", "#fff")
 
 # ======================================================== 1: how it talks
 panel(20, 76, 1460, 330, "1 · HOW IT TALKS")
 # pump side
 box(40, 112, 470, 276, "#f6f8ff", "#9fa8da")
-text(56, 136, "AT THE PUMP – no Wi-Fi", 13, 800, color="#3949ab")
+text(56, 136, "BOREHOLE 1 – far away, no Wi-Fi", 13, 800, color="#3949ab")
 board(60, 196, "PUMP NODE", "SX1278")
 text(300, 170, "pump-node.yaml", 12, 700, color="#3949ab")
 for i, s in enumerate(["relay RUN (GPIO26) + RESET (GPIO27)", "STARTER AUTO (GPIO32)", "RUN SIGNAL (GPIO33)",
@@ -74,11 +74,11 @@ for i, s in enumerate(["relay RUN (GPIO26) + RESET (GPIO27)", "STARTER AUTO (GPI
     text(300, 194 + i * 20, s, 12, 400, color="#333")
 # gateway side
 box(990, 112, 470, 276, "#f6fff8", "#a5d6a7")
-text(1006, 136, "AT THE HOUSE – on Wi-Fi", 13, 800, color="#2e7d32")
+text(1006, 136, "HOUSE PUMP · on Wi-Fi", 13, 800, color="#2e7d32")
 board(1000, 196, "GATEWAY", "SX1278")
 text(1250, 170, "gateway.yaml", 12, 700, color="#2e7d32")
-for i, s in enumerate(["Pump switch (real relay state)", "Starter AUTO · Run signal", "Flow · Water total",
-                       "LoRa link · RSSI · Last heard", "Reset pulse button", "no HA 10 min → tells pump stop"]):
+for i, s in enumerate(["its OWN pump: relays, AUTO, run, flow", "  (same pins as the pump node)", "+ LoRa link to Borehole 1",
+                       "HA sees TWO pumps on this board", "link · RSSI · SNR · last heard", "no HA 10 min → BOTH pumps stop"]):
     text(1250, 194 + i * 20, s, 12, 400, color="#333")
 # LoRa link
 for k, (y, txt, d) in enumerate([(232, "starter AUTO · run signal · relay · flow · water total · RSSI", "r"),
@@ -91,21 +91,25 @@ for k, (y, txt, d) in enumerate([(232, "starter AUTO · run signal · relay · f
 text(750, 330, "LoRa 433.175 MHz · SF9 / 125 kHz · 10 mW · AES-encrypted · rolling code", 12.5, 700, "middle", LORA)
 text(750, 350, "changes go straight away · full status every 60 s · ~1–5 km (antenna height!)", 12, 400, "middle", "#666")
 # HA
-text(1006, 366, "Wi-Fi → Home Assistant → Hamlet Pump (sees a normal pump switch)", 12, 600, color="#2e7d32")
-text(56, 366, "same relay / input / flow pins as the Wi-Fi board – same panel layout", 12, 600, color="#3949ab")
+text(1006, 366, "Wi-Fi → Home Assistant → Hamlet Pump × 2 (House pump + Borehole 1)", 12, 600, color="#2e7d32")
+text(56, 366, "same relay / input / flow pins on BOTH boards – same panel layout", 12, 600, color="#3949ab")
 
 # ======================================================== 2: HA side
 panel(20, 422, 560, 270, "2 · HOME ASSISTANT")
 box(40, 458, 520, 214, "#fff", "#ddd")
-text(56, 482, "Hamlet Pump → Configure (Borehole) – map the GATEWAY's entities:", 12.5, 700)
-rows = [("Pump switch", "switch.pump_gateway_pump"), ("Pump running signal", "binary_sensor.pump_gateway_run_signal"),
-        ("Starter selector on AUTO", "binary_sensor.pump_gateway_starter_auto"), ("Flow", "sensor.pump_gateway_flow"),
-        ("Water meter total", "sensor.pump_gateway_water_total")]
-for i, (k, v) in enumerate(rows):
-    text(56, 512 + i * 24, k, 12.5, 600)
-    text(250, 512 + i * 24, v, 12, 400, color="#1565c0")
-text(56, 646, "Also on the gateway: LoRa link, Gateway hears node / Node hears gateway (dBm), SNR, Last heard.", 11.5, 400, color="#555")
-text(56, 662, "The Pump switch only shows ON once the node confirms its relay closed – a lost packet is retried.", 11.5, 400, color="#555")
+text(56, 482, "Add Hamlet Pump TWICE – both use the GATEWAY's entities:", 12.5, 700)
+text(220, 506, "House pump", 12, 800, color="#2e7d32"); text(410, 506, "Borehole 1", 12, 800, color="#3949ab")
+rows = [("Pump switch", "switch…house_pump", "switch…borehole_1"),
+        ("Running signal", "…house_pump_run_signal", "…borehole_1_run_signal"),
+        ("Starter on AUTO", "…house_pump_starter_auto", "…borehole_1_starter_auto"),
+        ("Flow", "…house_pump_flow", "…borehole_1_flow"),
+        ("Water meter total", "…house_pump_water_total", "…borehole_1_water_total")]
+for k, (f, l, r) in enumerate(rows):
+    y = 530 + k * 22
+    text(56, y, f, 12, 600)
+    text(220, y, l, 11.5, 400, color="#1565c0"); text(410, y, r, 11.5, 400, color="#1565c0")
+text(56, 646, "All start with pump_gateway_. Borehole 1 also has LoRa link, RSSI, SNR and last heard.", 11.5, 400, color="#555")
+text(56, 662, "Borehole 1's switch only shows ON once the node confirms its relay closed.", 11.5, 400, color="#555")
 
 # ======================================================== 3: bench wiring (node)
 panel(596, 422, 884, 270, "3 · BENCH WIRING")
@@ -121,7 +125,7 @@ for k, (m, e, c) in enumerate(ra):
 text(616, 678, "3.3 V only – the Ra-02 is not 5 V tolerant", 11, 700, color=RED)
 # pump node demo extras
 X0 = 880
-text(X0, 470, "Pump node only – demo stand-ins", 12.5, 800, color="#3949ab")
+text(X0, 470, "BOTH boards – demo stand-ins for the pump", 12.5, 800, color="#3949ab")
 extras = [("GPIO32", "push button / jumper → GND", "= STARTER AUTO", GRN), ("GPIO33", "push button / jumper → GND", "= RUN SIGNAL", GRN),
           ("GPIO13", "jumper → GPIO25", "= fake water meter, 30 L/min", TEAL), ("GPIO26", "LED + 330 Ω → GND, or relay IN1", "= RELAY RUN", BLU),
           ("GPIO27", "LED + 330 Ω → GND, or relay IN2", "= RESET pulse", PUR)]
@@ -139,11 +143,11 @@ text(X0, 680, "Fit the 433 MHz antennas BEFORE powering – transmitting without
 panel(20, 708, 1460, 272, "4 · DEMO TEST")
 steps = [
     "1. Flash both boards (ESPHome → Install → Plug into this computer). The gateway joins Wi-Fi; Home Assistant finds “Pump gateway”.",
-    "2. Within a minute the node's LED stops blinking and Home Assistant shows LoRa link = Connected, Gateway hears node ≈ -40 dBm.",
-    "3. Close STARTER AUTO (jumper to GND) → HA shows AUTO.  Hamlet Pump → Run 10 min → node's blue LED on, HA Pump switch turns ON.",
-    "4. Close RUN SIGNAL → HA shows Running. Flow ~30 L/min, Water total counts up. Open it again → after 20 s Hamlet Pump: “Pump didn't start”.",
-    "5. Unplug the gateway → node keeps running, after 10 min its relay drops and the LED blinks fast (NO LINK). Plug back in → it follows HA again.",
-    "6. Range test: node on a power bank, walk / drive it out; watch “Gateway hears node” and “LoRa SNR” in HA on your phone. Fine down to about -120 dBm / SNR -10 dB.",
+    "2. Within a minute the node's LED stops blinking and Home Assistant shows Borehole 1 LoRa link = Connected, Gateway hears Borehole 1 ≈ -40 dBm.",
+    "3. On each board close STARTER AUTO (jumper to GND) → HA shows AUTO.  Hamlet Pump → Run 10 min on each pump → its relay / LED comes on.",
+    "4. Close RUN SIGNAL → that pump shows Running, Flow ~30 L/min, Water total counts up. Open it again → after 20 s “Pump didn't start”.",
+    "5. Unplug the gateway → Borehole 1 keeps running, after 10 min its relay drops and its LED blinks fast (NO LINK). Plug back in → it follows HA.",
+    "6. Range test: node on a power bank, walk / drive it out; watch “Gateway hears Borehole 1” and SNR in HA on your phone. Fine to about -120 dBm / SNR -10 dB.",
     "   Higher antenna = more range. For the real one: outdoor 433 MHz antenna on a mast at each end, gateway inside the house on Wi-Fi.",
 ]
 for i, s in enumerate(steps):

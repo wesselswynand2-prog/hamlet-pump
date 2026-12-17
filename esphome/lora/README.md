@@ -3,7 +3,9 @@
 This version is for pumps that are too far from the house for Wi-Fi. It uses two boards:
 
 - **Pump node** ([`pump-node.yaml`](pump-node.yaml)): sits in the pump panel. It has the relay (run + reset), the starter AUTO and run-signal inputs, and the flow pulses. It has **no Wi-Fi**.
-- **Gateway** ([`gateway.yaml`](gateway.yaml)): sits at the house on Wi-Fi. It talks to the node over LoRa and to Home Assistant. Hamlet Pump sees an ordinary pump switch and sensors.
+- **Gateway** ([`gateway.yaml`](gateway.yaml)): sits at the house (or wherever there is Wi-Fi) and is **also a full pump controller** for the pump there, with the same relays, starter AUTO, run signal and flow as the node. It talks to the node over LoRa and to Home Assistant over Wi-Fi.
+
+Both boards use the **same pins and the same panel wiring**. Home Assistant sees **two pumps** on the gateway device: the gateway's own pump ("House pump") and the node's pump ("Borehole 1"). You can rename both in `local_pump` / `remote_pump`.
 
 ![LoRa demo](demo.png)
 
@@ -29,8 +31,8 @@ This version is for pumps that are too far from the house for Wi-Fi. It uses two
 - **Radio:** 433.175 MHz, LoRa SF9 / 125 kHz, 10 dBm (10 mW). Packets are **AES-encrypted with a rolling code**, so a recorded packet can't be played back to start the pump.
 - **Pump switch in Home Assistant:** it shows the **node's real relay state**. It only turns ON once the node confirms the relay closed. If a packet is lost, the command goes out again with the next update, and Hamlet Pump also retries after 30 s.
 - **Node failsafe:** if the node hears nothing from the gateway for **10 minutes**, it switches the relay off and its blue LED blinks fast (**NO LINK**). It never runs longer than **6 hours** in one go.
-- **Gateway failsafe:** if the gateway loses Home Assistant for 10 minutes, it tells the node to stop.
-- **Diagnostics in Home Assistant:** *LoRa link*, *Gateway hears node* (dBm), *Node hears gateway* (dBm), *LoRa SNR* and *Last heard*.
+- **Gateway failsafe:** if the gateway loses Home Assistant for 10 minutes, it stops **its own pump** and tells the node to stop. Its own pump also never runs longer than 6 hours in one go, and starts with the relay off after a power cut.
+- **Diagnostics in Home Assistant:** *Borehole 1 LoRa link*, *Gateway hears Borehole 1* (dBm), *Borehole 1 hears gateway* (dBm), *Borehole 1 LoRa SNR* and *Borehole 1 last heard*.
 
 ## Install
 
@@ -41,21 +43,21 @@ This version is for pumps that are too far from the house for Wi-Fi. It uses two
 3. **Flash both boards:** **Install → Plug into this computer** (USB).
    - The **node has no Wi-Fi**, so it can't update over the air. Updates go over USB, or use **Manual download** and flash it with web.esphome.io.
 4. **Add the gateway:** Home Assistant finds "Pump gateway". Click **Configure** to add it.
-5. **Set up Hamlet Pump:** Add integration → Hamlet Pump → Borehole, and map the gateway's entities:
+5. **Set up Hamlet Pump:** add it **twice**, once per pump, and map the gateway's entities (all start with `pump_gateway_`):
 
-| Hamlet Pump field | Entity |
-|---|---|
-| Pump switch | `switch.pump_gateway_pump` |
-| Pump running signal | `binary_sensor.pump_gateway_run_signal` |
-| Starter selector on AUTO | `binary_sensor.pump_gateway_starter_auto` |
-| Flow | `sensor.pump_gateway_flow` |
-| Water meter total | `sensor.pump_gateway_water_total` |
+| Hamlet Pump field | House pump (gateway's own) | Borehole 1 (over LoRa) |
+|---|---|---|
+| Pump switch | `switch.pump_gateway_house_pump` | `switch.pump_gateway_borehole_1` |
+| Pump running signal | `binary_sensor.pump_gateway_house_pump_run_signal` | `binary_sensor.pump_gateway_borehole_1_run_signal` |
+| Starter selector on AUTO | `binary_sensor.pump_gateway_house_pump_starter_auto` | `binary_sensor.pump_gateway_borehole_1_starter_auto` |
+| Flow | `sensor.pump_gateway_house_pump_flow` | `sensor.pump_gateway_borehole_1_flow` |
+| Water meter total | `sensor.pump_gateway_house_pump_water_total` | `sensor.pump_gateway_borehole_1_water_total` |
 
 6. **Test:** work through the steps on the demo sheet (section 4).
 
 ## Range
 
-There's no screen, so watch **Gateway hears node** (dBm) and **LoRa SNR** in Home Assistant on your phone while someone carries the node, on a power bank, further away. The node's blue LED blinks fast when it has lost the gateway.
+There's no screen, so watch **Gateway hears Borehole 1** (dBm) and **Borehole 1 LoRa SNR** in Home Assistant on your phone while someone carries the node, on a power bank, further away. The node's blue LED blinks fast when it has lost the gateway.
 
 - **Signal strength:** SF9 still decodes down to about **-120 dBm, or an SNR of about -10 dB**.
 - **Distances:** expect roughly 1–2 km with the small antennas near the ground. With an outdoor 433 MHz antenna on a mast at each end, 5 km and more with a clear line of sight. 433 MHz goes through trees and over hills a little better than 868 MHz.
@@ -81,7 +83,7 @@ There's no screen, so watch **Gateway hears node** (dBm) and **LoRa SNR** in Hom
 | RST | GPIO14 |
 | DIO0 | GPIO4 |
 
-## Pump node pins (same as the Wi-Fi relay board)
+## Pump pins – BOTH boards (same as the Wi-Fi relay board)
 
 | Pin | Use |
 |---|---|
@@ -91,12 +93,12 @@ There's no screen, so watch **Gateway hears node** (dBm) and **LoRa SNR** in Hom
 | GPIO33 | RUN SIGNAL, dry contact to GND |
 | GPIO25 | FLOW pulses in |
 | GPIO13 | Demo pulses out: put a jumper to GPIO25 for a fake 30 L/min meter. Remove it in the real one. |
-| GPIO2 | Blue LED: solid = relay on, off = relay off, fast blink = NO LINK |
+| GPIO2 | Blue LED. Node: solid = relay on, off = relay off, fast blink = NO LINK. Gateway: blinks until Wi-Fi + Home Assistant are connected. |
 
 With a relay module, keep `relays_active_low: "true"`. With only LEDs on the bench, set it to `"false"`.
 
 ## Heltec WiFi LoRa 32 V3 instead?
 
-The same demo for the Heltec V3 (868 MHz, with a screen) is in [`heltec-v3/`](heltec-v3/). The two versions can't talk to each other, because they use different radios and bands.
+An earlier version for the Heltec V3 (868 MHz, with a screen) is in [`heltec-v3/`](heltec-v3/). Its gateway is a bridge only, with no pump of its own. The two versions can't talk to each other, because they use different radios and bands.
 
 The demo sheet comes from `make_demo_sheet.py`.
