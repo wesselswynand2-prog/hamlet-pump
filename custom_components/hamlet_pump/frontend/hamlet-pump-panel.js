@@ -388,7 +388,7 @@ class HamletPumpPanel extends HTMLElement {
   _color(d, s) {
     if (!d) return "var(--muted)";
     if (s.fault || ["Fault", "VFD fault", "Offline"].includes(d.status)) return "var(--c-bad)";
-    if (["Resting", "Tank low", "Rain skip", "Rain delay", "Waiting", "Load shed"].includes(d.status)) return "var(--c-warn)";
+    if (["Resting", "Tank low", "Rain skip", "Rain delay", "Waiting", "Load shed", "Not in AUTO", "In HAND"].includes(d.status)) return "var(--c-warn)";
     if (this._snap.live?.running) return "var(--c-run)";
     if (d.status === "Off") return "var(--muted)";
     return "var(--c-water)";
@@ -449,6 +449,8 @@ class HamletPumpPanel extends HTMLElement {
     const running = !!L.running;
     tiles.push(tile("mdi:pump", running ? "var(--c-run)" : "var(--muted)", "Pump", running ? "Running" : f.switch && L.is_on && s.type === "booster" ? "Standby" : "Stopped",
       running && L.run_for_s !== null ? `for ${fmtMin(L.run_for_s)}` : `${L.starts_hour ?? 0} starts this hour`));
+    if (f.starter_auto) tiles.push(tile("mdi:auto-mode", L.starter_auto ? "var(--c-ok)" : "var(--c-warn)", "Starter", L.starter_auto === null || L.starter_auto === undefined ? "–" : L.starter_auto ? "AUTO" : running ? "HAND" : "OFF",
+      L.starter_auto ? "app in control" : "selector at the panel"));
     if (f.level) tiles.push(tile("mdi:storage-tank", "var(--c-water)", s.type === "borehole" ? "Tank" : "Supply tank", `${num(L.level)?.toFixed(0) ?? "–"}%`,
       s.settings.tank_litres && s.type === "borehole" && num(L.level) !== null ? `≈ ${fmtL(s.settings.tank_litres * L.level / 100)}` : "", `<div class="bar"><i style="width:${Math.max(0, Math.min(100, num(L.level) || 0))}%"></i></div>`));
     else if (f.tank_full || f.tank_low) tiles.push(tile("mdi:storage-tank", "var(--c-water)", "Tank", L.tank_full ? "Full" : L.tank_low ? "Low" : "OK", [f.tank_full ? `full float ${L.tank_full ? "up" : "down"}` : "", f.tank_low ? `low float ${L.tank_low ? "on" : "off"}` : ""].filter(Boolean).join(" · ")));
@@ -547,7 +549,7 @@ class HamletPumpPanel extends HTMLElement {
   _renderEvents() {
     const s = this._snap; const ev = s.events || [];
     const icon = { fault: ["mdi:alert-octagon", "var(--c-bad)"], trip: ["mdi:timer-sand", "var(--c-warn)"], leak: ["mdi:water-alert", "var(--c-warn)"],
-      cycling: ["mdi:repeat", "var(--c-warn)"], supply: ["mdi:storage-tank-outline", "var(--c-warn)"], vfd: ["mdi:alert-circle", "var(--c-bad)"], reset: ["mdi:restart", "var(--c-ok)"] };
+      cycling: ["mdi:repeat", "var(--c-warn)"], supply: ["mdi:storage-tank-outline", "var(--c-warn)"], vfd: ["mdi:alert-circle", "var(--c-bad)"], reset: ["mdi:restart", "var(--c-ok)"], hand: ["mdi:hand-back-right", "var(--c-warn)"], uncommanded: ["mdi:electric-switch-closed", "var(--c-warn)"] };
     this._setHTML(this.$("events"), `<h2>Alerts<span class="sub">last 10</span></h2>
       ${ev.length ? `<div class="events">${ev.map((e) => { const [i, c] = icon[e.kind] || ["mdi:information-outline", "var(--muted)"];
         return `<div class="ev" style="--ic:${c}"><ha-icon icon="${i}"></ha-icon><span>${esc(e.msg)}</span><span class="t">${dstr(e.t)}</span></div>`; }).join("")}</div>`
@@ -664,6 +666,8 @@ class HamletPumpPanel extends HTMLElement {
     right += `<h3>General</h3><div class="form">` + (f.power ? "" : this._field("rated_w", "Pump rating", "W", "Energy estimate – no meter"))
       + (f.flow || f.meter ? "" : this._field("flow_lpm", "Pump flow at full speed", "L/min", "Water estimate – no flow sensor or meter"))
       + this._field("min_switch_seconds", "Minimum time before a restart", "s", "Protects relay and motor")
+      + (f.running && f.switch ? (t !== "booster" ? this._field("start_timeout_seconds", "Didn't start if no run signal within", "s", "Overload / starter / supply – 0 = off") : "")
+        + this._field("uncommanded_seconds", "Warn when running without a start for", "s", "Stuck contactor – 0 = off") : "")
       + `<div class="field"><label>Send alerts to<span class="hint">e.g. notify.mobile_app_wynand – blank = HA notifications only</span></label><span class="ctl"><input type="text" data-k="notify_service" value="${esc(this._draft.notify_service)}" placeholder="notify.mobile_app_…"></span></div></div>`;
 
     el.innerHTML = `<h2>Installer settings<span class="sub">admin only</span></h2>

@@ -36,7 +36,8 @@ Everything except the pump switch is optional – map what the installation has.
 | Pump power (W) | Shelly power sensor, or the VFD's output power (Modbus) |
 | Pump current (A) | VFD output current |
 | VFD frequency (Hz) | VFD output frequency – above 0 Hz means running; also scales the water/energy estimate |
-| Pump running signal | VFD "running" status, or a contact on the pressure switch |
+| Pump running signal | Contactor aux 13-14, VFD "running" relay or status, or a contact on the pressure switch. With a pump switch it also catches a pump that **didn't start** or runs **without being started**. |
+| Starter selector on AUTO | Extra contact on the Hand-Off-Auto selector. The page shows *Not in AUTO* / *In HAND* instead of false alarms. |
 | VFD fault / alarm | VFD fault code (0 = OK) or alarm binary sensor |
 | Water pressure | Pressure transducer or VFD feedback (bar, kPa, psi converted) |
 | Flow | Flow sensor (L/min, L/h, m³/h converted) |
@@ -50,6 +51,10 @@ Everything except the pump switch is optional – map what the installation has.
 **How "running" is worked out:** running signal → else Hz > 0 → else power above 20 W (pressure-switch pumps on an always-on Shelly) → else the relay state.
 
 **Water used:** water meter → else flow sensor → else estimated from run time × *Pump flow at full speed* (scaled by Hz on a VFD). The page says which.
+
+## ESP32 relay board
+
+No Shelly in the panel? The [Hamlet relay board](esphome/README.md) is an ESP32 with 2 relays (run, VFD reset) and 2 isolated inputs (starter on AUTO, run signal), running ESPHome. It has its own failsafe that stops the pump if Home Assistant disappears. It includes a wiring sheet for DOL starters and VFDs.
 
 ## Set up protection (Installer settings)
 

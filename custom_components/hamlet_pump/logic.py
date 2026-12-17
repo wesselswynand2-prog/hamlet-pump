@@ -65,6 +65,9 @@ DEFAULT_SETTINGS: dict = {
     ],
     "rain_skip": True,
     "valve_lead_seconds": 3,         # open the valve before the pump starts
+    # Run signal (contactor aux / VFD running relay) – only used when one is mapped
+    "start_timeout_seconds": 20,     # start command but no run signal this long -> didn't start (0 = off)
+    "uncommanded_seconds": 60,       # running this long without the app starting it -> warn (0 = off)
     # Load sharing: stop the pump when the supply (transformer / NMD) has too little spare capacity
     "load_mode": "spare",            # spare = the load sensor shows spare kVA | used = it shows the load in use
     "supply_kva": 0,                 # 'used' mode: size of the supply (transformer / NMD) in kVA
@@ -90,7 +93,7 @@ _NUM_RANGES = {
     "max_run_minutes": (0, 1440), "borehole_rest_minutes": (1, 1440), "tank_litres": (0, 1_000_000),
     "low_pressure_bar": (0, 20), "low_pressure_seconds": (5, 3600), "max_continuous_minutes": (0, 1440),
     "max_starts_per_hour": (0, 600), "supply_low_level": (0, 100), "supply_restart_level": (0, 100),
-    "valve_lead_seconds": (0, 60),
+    "valve_lead_seconds": (0, 60), "start_timeout_seconds": (0, 600), "uncommanded_seconds": (0, 3600),
     "supply_kva": (0, 100000), "shed_below_kva": (0, 100000), "restore_above_kva": (0, 100000),
     "shed_seconds": (0, 600), "restore_minutes": (0, 240),
 }
@@ -123,6 +126,8 @@ class Inputs:
     zone_count: int = 0
     spare_kva: float | None = None       # spare supply capacity (from the load sensor)
     load_sensor: bool = False            # a load sensor is configured
+    starter_auto: bool | None = None     # Hand-Off-Auto selector on AUTO (None = not wired)
+    run_signal: bool = False             # 'running' comes from a real run signal, not from the relay
 
 
 @dataclass
@@ -271,6 +276,19 @@ def _protect(inp: Inputs, s: dict, st: State, alerts: list) -> Decision | None:
     run_for = (now - st.run_since).total_seconds() if (running and st.run_since) else 0.0
     settled = run_for >= float(s["start_grace_seconds"])
 
+    # run signal vs. command (needs a real run signal and our own relay)
+    if inp.run_signal and inp.has_switch and inp.is_on is not None and inp.starter_auto is not False:
+        # we switched it on, the run signal never came: overload tripped, no power, starter / VFD fault
+        no_start = (inp.is_on and not running and inp.pump_type != "booster" and s["start_timeout_seconds"] > 0)
+        if _timer(st, "nostart", no_start, now) >= float(s["start_timeout_seconds"]):
+            return _rest_retry(st, s, now, f"Pump didn't start – no run signal {s['start_timeout_seconds']:.0f} s after the start command. "
+                                           "Check the overload, the starter / VFD and the supply")
+        # running although we didn't start it: stuck contactor, or wired past the relay
+        rogue = (not inp.is_on and running and s["uncommanded_seconds"] > 0)
+        if _timer(st, "rogue", rogue, now) >= float(s["uncommanded_seconds"]):
+            _alert(st, alerts, "uncommanded", "Pump is running but the app didn't start it – check for a stuck contactor "
+                                              "or wiring that bypasses the relay", now)
+
     # overload -> latched
     over = running and (
         (inp.power is not None and s["overload_w"] > 0 and inp.power > s["overload_w"])
@@ -380,6 +398,16 @@ def _decide(inp: Inputs, s: dict, st: State, alerts: list) -> Decision:
 
     if inp.mode == "off":
         return Decision(False, "Off", "Switched off – the pump won't run until you set it back to Auto")
+
+    if inp.starter_auto is False:
+        # the selector is on HAND or OFF: the relay can't do anything, so don't pretend
+        st.timers.pop("nostart", None)
+        if inp.running:
+            _alert(st, alerts, "hand", "Pump is running in HAND at the starter – the app can't stop it or protect it "
+                                       "until the selector is back on AUTO", now, 360)
+            return Decision(False, "In HAND", "Running in HAND at the starter – put the selector back on AUTO so the app "
+                                              "can control and protect the pump")
+        return Decision(False, "Not in AUTO", "The starter's selector is on OFF (or HAND) – the app takes over again when it's back on AUTO")
 
     if st.fault:
         return Decision(False, "Fault", st.fault)

@@ -163,3 +163,35 @@ async def test_irrigation_valves_then_pump(hass: HomeAssistant, hass_ws_client):
     await client.send_json({"id": 2, "type": f"{DOMAIN}/rain_delay", "entry_id": entry.entry_id, "days": 2})
     msg = await client.receive_json()
     assert msg["success"] and msg["result"]["rain_delay_until"]
+
+
+async def test_esp32_relay_board(hass: HomeAssistant):
+    """The Hamlet ESP32 relay board's entities: relay + starter AUTO + run signal."""
+    await _base(hass)
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    async_mock_service(hass, "homeassistant", "turn_off")
+    hass.states.async_set("switch.borehole_1_pump", "off")
+    hass.states.async_set("binary_sensor.borehole_1_starter_auto", "off")
+    hass.states.async_set("binary_sensor.borehole_1_run_signal", "off")
+    hass.states.async_set("sensor.jojo", "20", {"unit_of_measurement": "%"})
+    await _flow(hass, {"pump_type": "borehole", "name": "Borehole 1", "pump_switch": "switch.borehole_1_pump"},
+                {"running_status": "binary_sensor.borehole_1_run_signal", "starter_auto": "binary_sensor.borehole_1_starter_auto",
+                 "tank_level": "sensor.jojo"})
+    assert hass.states.get("sensor.borehole_1_status").state == "Not in AUTO"
+    assert not on   # selector on OFF: no point switching the relay
+
+    hass.states.async_set("binary_sensor.borehole_1_starter_auto", "on")
+    await hass.async_block_till_done()
+    assert on and on[-1].data["entity_id"] == "switch.borehole_1_pump"
+    hass.states.async_set("switch.borehole_1_pump", "on")
+    hass.states.async_set("binary_sensor.borehole_1_run_signal", "on")
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.borehole_1_status").state == "Filling"
+    assert hass.states.get("binary_sensor.borehole_1_running").state == "on"
+
+    # selector to HAND while running
+    hass.states.async_set("binary_sensor.borehole_1_starter_auto", "off")
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.borehole_1_status").state == "In HAND"
+    ctrl = next(v for k, v in hass.data["hamlet_pump"].items() if not k.startswith("_"))
+    assert ctrl.snapshot()["features"]["starter_auto"] and ctrl.live["starter_auto"] is False

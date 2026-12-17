@@ -28,7 +28,7 @@ jobs:
       - name: Build zip (for the upload + terminal-command install)
         if: steps.v.outputs.exists == 'false'
         run: |
-          mkdir -p out/hamlet-pump && cp -r custom_components README.md out/hamlet-pump/
+          mkdir -p out/hamlet-pump && cp -r custom_components README.md esphome out/hamlet-pump/
           [ -f hamlet-update.sh ] && cp hamlet-update.sh out/hamlet-pump/ || true
           cd out && zip -qr ../hamlet-pump.zip hamlet-pump
       - uses: softprops/action-gh-release@v2

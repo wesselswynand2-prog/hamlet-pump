@@ -20,6 +20,7 @@ from .const import (
     CONF_NAME,
     CONF_PRESSURE,
     CONF_LOAD,
+    CONF_STARTER_AUTO,
     CONF_PUMP_CURRENT,
     CONF_PUMP_HZ,
     CONF_PUMP_POWER,
@@ -286,6 +287,8 @@ class PumpController:
             zone_count=len(self.zones),
             spare_kva=self._spare_kva(),
             load_sensor=bool(c.get(CONF_LOAD)),
+            starter_auto=self._bool(c.get(CONF_STARTER_AUTO)),
+            run_signal=self._bool(c.get(CONF_RUNNING)) is not None,
         )
 
     def _spare_kva(self) -> float | None:
@@ -362,6 +365,7 @@ class PumpController:
             "retries": self.state.retries,
             "cmd_error": self._cmd_error,
             "spare_kva": inp.spare_kva,
+            "starter_auto": inp.starter_auto,
             "shed": self.state.shed,
         }
         self._notify()
@@ -636,6 +640,7 @@ class PumpController:
                 "tank_low": bool(c.get(CONF_TANK_LOW)),
                 "rain": bool(c.get(CONF_RAIN)),
                 "load": bool(c.get(CONF_LOAD)),
+                "starter_auto": bool(c.get(CONF_STARTER_AUTO)),
                 "water": self.water_source(),
             },
         }

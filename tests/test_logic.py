@@ -339,3 +339,61 @@ def test_load_settings_validation():
     assert logic.validate_settings({"load_mode": "used", "supply_kva": 100}, True)["load_mode"] == "used"
     with pytest.raises(ValueError):
         logic.validate_settings({"load_mode": "x"}, True)
+
+
+# ------------------------------------------------- starter AUTO + run signal (ESP32 relay board)
+def RB(**kw):
+    """Borehole on the relay board: relay + real run signal + AUTO input."""
+    return {"level": 20, "run_signal": True, "starter_auto": True, **kw}
+
+
+def test_not_in_auto_and_hand():
+    d, _ = run(RB(starter_auto=False, is_on=False, running=False))
+    assert not d.on and d.status == "Not in AUTO" and not d.alerts
+    d, _ = run(RB(starter_auto=False, is_on=False, running=True))
+    assert not d.on and d.status == "In HAND" and any(k == "hand" for k, _ in d.alerts)
+    d, _ = run(RB(starter_auto=True, is_on=False, running=False))
+    assert d.on and d.status == "Filling"
+
+
+def test_failed_start_rests_then_locks_out():
+    s = S(start_timeout_seconds=20, max_retries=1, rest_minutes=10)
+    st = logic.State()
+    run(RB(is_on=True, running=False), s, st, T0)
+    d, _ = run(RB(is_on=True, running=False), s, st, T0 + timedelta(seconds=10))
+    assert d.on
+    d, _ = run(RB(is_on=True, running=False), s, st, T0 + timedelta(seconds=21))
+    assert not d.on and d.status == "Resting" and "didn't start" in d.reason
+    now = T0 + timedelta(minutes=12)
+    run(RB(is_on=True, running=False), s, st, now)
+    d, _ = run(RB(is_on=True, running=False), s, st, now + timedelta(seconds=21))
+    assert st.fault and "didn't start" in st.fault
+
+
+def test_starts_in_time_is_fine():
+    s = S(start_timeout_seconds=20)
+    st = logic.State()
+    run(RB(is_on=True, running=False), s, st, T0)
+    d, _ = run(RB(is_on=True, running=True), s, st, T0 + timedelta(seconds=3))
+    d, _ = run(RB(is_on=True, running=True), s, st, T0 + timedelta(seconds=40))
+    assert d.on and not st.fault and d.status == "Filling"
+
+
+def test_no_failed_start_without_a_real_run_signal_or_for_booster():
+    s = S(start_timeout_seconds=20)
+    st = logic.State()
+    run({"level": 20, "is_on": True, "running": False}, s, st, T0)
+    d, _ = run({"level": 20, "is_on": True, "running": False}, s, st, T0 + timedelta(seconds=30))
+    assert d.on   # 'running' only guessed from the relay -> no check
+    st = logic.State()
+    run(RB(pump_type="booster", is_on=True, running=False), s, st, T0)
+    d, _ = run(RB(pump_type="booster", is_on=True, running=False), s, st, T0 + timedelta(seconds=60))
+    assert d.on and d.status == "Ready"   # VFD / pressure switch idle is normal
+
+
+def test_running_without_command_warns():
+    s = S(uncommanded_seconds=60)
+    st = logic.State()
+    run(RB(level=97, is_on=False, running=True), s, st, T0)
+    d, _ = run(RB(level=97, is_on=False, running=True), s, st, T0 + timedelta(seconds=61))
+    assert any(k == "uncommanded" for k, _ in d.alerts)
